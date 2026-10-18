@@ -6,6 +6,7 @@ import './index.css';
 import { Layout } from './Layout';
 import { ClientFormPage } from './pages/clients/ClientFormPage';
 import { ClientsPage } from './pages/clients/ClientsPage';
+import { GuidePage } from './pages/templates/GuidePage';
 import { TemplatePage } from './pages/templates/TemplatePage';
 import { TemplatesPage } from './pages/templates/TemplatesPage';
 import { TemplateUploadPage } from './pages/templates/TemplateUploadPage';
@@ -40,6 +41,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="clients/:id" element={<ClientFormPage />} />
             <Route path="templates" element={<TemplatesPage />} />
             <Route path="templates/new" element={<TemplateUploadPage />} />
+            <Route path="templates/guide" element={<GuidePage />} />
             <Route path="templates/:id" element={<TemplatePage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -37,8 +37,11 @@ export function TemplatesPage() {
           <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} />
           Архив
         </label>
+        <Link to="/templates/guide" className="ml-auto text-blue-700 hover:underline">
+          Как подготовить шаблон
+        </Link>
         {canEdit && (
-          <Link to="/templates/new" className="ml-auto rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+          <Link to="/templates/new" className=" rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
             Загрузить шаблон
           </Link>
         )}

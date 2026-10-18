@@ -149,6 +149,16 @@ async function createCustomFields(tx: Prisma.TransactionClient, organizationId: 
   }
 }
 
+// Переменные фирмы — для справочника при разметке шаблонов.
+templatesRouter.get('/custom-fields', orgScope, async (req, res) => {
+  const fields = await prisma.customField.findMany({
+    where: { organizationId: orgIdOf(req) },
+    select: { key: true, label: true, type: true },
+    orderBy: { key: 'asc' },
+  });
+  res.json({ fields });
+});
+
 templatesRouter.post('/templates/inspect', ownerOnly, async (req, res) => {
   const buffer = await docxUpload(req, res);
   res.json(inspectDocx(buffer, await orgCustomFields(orgIdOf(req))));

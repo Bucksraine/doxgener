@@ -67,7 +67,12 @@ export function TemplateUploadPage() {
       {error && <Alert>{error}</Alert>}
 
       <label className="mb-6 block rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center">
-        <span className="mb-2 block text-slate-600">Файл Word (.docx) с переменными в фигурных скобках</span>
+        <span className="mb-2 block text-slate-600">
+          Файл Word (.docx) с переменными в фигурных скобках ·{' '}
+          <Link to="/templates/guide" className="text-blue-700 hover:underline">
+            как разметить
+          </Link>
+        </span>
         <input type="file" accept=".docx" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
       </label>
 

@@ -103,6 +103,10 @@ describe('изоляция фирм: фирма А → записи фирмы �
     const users = (await ownerA.get('/api/org/users')).body;
     expect(users.users.map((u: { email: string }) => u.email)).not.toContain('owner@b.test');
     expect(users.invites).toEqual([]);
+    await prisma.customField.create({
+      data: { organizationId: (await prisma.organization.findFirstOrThrow({ where: { name: 'Фирма Б' } })).id, key: 'custom_b', label: 'Б' },
+    });
+    expect((await ownerA.get('/api/custom-fields')).body.fields).toEqual([]);
     const templates = (await ownerA.get('/api/templates')).body.templates;
     expect(templates.map((t: { name: string }) => t.name)).toEqual(['Шаблон А']);
   });
