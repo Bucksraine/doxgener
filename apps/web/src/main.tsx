@@ -4,6 +4,11 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider, useAuth } from './auth';
 import './index.css';
 import { Layout } from './Layout';
+import { ClientFormPage } from './pages/clients/ClientFormPage';
+import { ClientsPage } from './pages/clients/ClientsPage';
+import { TemplatePage } from './pages/templates/TemplatePage';
+import { TemplatesPage } from './pages/templates/TemplatesPage';
+import { TemplateUploadPage } from './pages/templates/TemplateUploadPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { SetPasswordPage } from './pages/SetPasswordPage';
@@ -30,6 +35,12 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/reset/:token" element={<SetPasswordPage kind="password_reset" />} />
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
             <Route index element={<HomePage />} />
+            <Route path="clients" element={<ClientsPage />} />
+            <Route path="clients/new" element={<ClientFormPage />} />
+            <Route path="clients/:id" element={<ClientFormPage />} />
+            <Route path="templates" element={<TemplatesPage />} />
+            <Route path="templates/new" element={<TemplateUploadPage />} />
+            <Route path="templates/:id" element={<TemplatePage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

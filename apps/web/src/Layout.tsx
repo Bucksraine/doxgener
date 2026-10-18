@@ -21,6 +21,12 @@ export function Layout() {
               <NavLink to="/" end className={link}>
                 Главная
               </NavLink>
+              <NavLink to="/clients" className={link}>
+                Клиенты
+              </NavLink>
+              <NavLink to="/templates" className={link}>
+                Шаблоны
+              </NavLink>
             </nav>
           )}
           <div className="ml-auto flex items-center gap-3 text-sm">
