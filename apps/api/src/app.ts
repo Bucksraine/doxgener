@@ -2,6 +2,7 @@ import express from 'express';
 import { errorHandler } from './lib/http';
 import { loadSession, sameOriginOnly } from './middleware/session';
 import { authRouter } from './modules/auth/routes';
+import { usersRouter } from './modules/users/routes';
 
 // Собирает приложение без listen — так его можно гонять в supertest.
 export function createApp() {
@@ -16,6 +17,7 @@ export function createApp() {
 
   app.use('/api', sameOriginOnly, loadSession);
   app.use('/api', authRouter);
+  app.use('/api', usersRouter);
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'not_found' });
