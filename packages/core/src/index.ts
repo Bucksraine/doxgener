@@ -6,6 +6,7 @@ export * from './decline';
 export * from './merge';
 export * from './money';
 export * from './numbering';
+export * from './quick-parse';
 export * from './search';
 export * from './validate';
 export * from './variables';
