@@ -13,6 +13,13 @@ export class HttpError extends Error {
 }
 
 export const notFound = () => new HttpError(404, 'not_found', 'Не найдено');
+
+// id в URL, который не uuid, — такой записи точно нет (иначе Postgres ответит ошибкой типа).
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function uuidParam(value: unknown): string {
+  if (typeof value !== 'string' || !UUID_RE.test(value)) throw notFound();
+  return value;
+}
 export const forbidden = (message = 'Недостаточно прав') => new HttpError(403, 'forbidden', message);
 export const badRequest = (message: string, details?: Record<string, unknown>) =>
   new HttpError(400, 'bad_request', message, details);

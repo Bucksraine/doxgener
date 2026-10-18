@@ -52,7 +52,7 @@ doxgener/
 | organizations | id, name, plan (start/business/own), limits JSONB {users, templates}, exec_details JSONB, numbering_mask (деф. `{YYYY}/{N}`), next_number, **numbering_year**, created_at | — |
 | users | id, organization_id **NULL у суперадмина**, email, password_hash (пользователь создаётся только при принятии приглашения, поэтому NOT NULL), name, role (owner/staff/superadmin), status (active/disabled), last_login_at, created_at | unique(email) |
 | invites | id, organization_id, email, role, **kind (invite/password_reset)**, token_hash, expires_at, used_at, created_by, created_at | index(token_hash) |
-| clients | id, organization_id, type (ooo/ip), inn, name, data JSONB, sources JSONB, created_at, updated_at | **unique(organization_id, inn)**, index(organization_id, name) |
+| clients | id, organization_id, type (ooo/ip), inn, name, **search** (нижний регистр, ё→е — поиск без зависимости от локали Postgres), data JSONB, sources JSONB, created_at, updated_at | **unique(organization_id, inn)**, index(organization_id, name) |
 | custom_fields | id, organization_id, key, label, type (text/number/date/money), created_at | unique(organization_id, key) |
 | templates | id, organization_id, name, doc_kind, client_type (ooo/ip/any), current_version_id, field_settings JSONB, archived, created_at | — |
 | template_versions | id, template_id, **organization_id**, file_path, tags JSONB, uploaded_by, uploaded_at | index(template_id) |

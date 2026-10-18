@@ -2,6 +2,7 @@ import express from 'express';
 import { errorHandler } from './lib/http';
 import { loadSession, sameOriginOnly } from './middleware/session';
 import { authRouter } from './modules/auth/routes';
+import { clientsRouter } from './modules/clients/routes';
 import { lookupRouter } from './modules/lookup/routes';
 import { usersRouter } from './modules/users/routes';
 
@@ -20,6 +21,7 @@ export function createApp() {
   app.use('/api', authRouter);
   app.use('/api', usersRouter);
   app.use('/api', lookupRouter);
+  app.use('/api', clientsRouter);
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'not_found' });

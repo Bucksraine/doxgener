@@ -156,6 +156,8 @@ model Client {
   type           ClientType
   inn            String
   name           String
+  /// Строка поиска в нижнем регистре (ё → е): названия и ИНН. Не зависит от локали Postgres.
+  search         String     @default("")
   /// Значения полей client_* (ключи словаря и custom_*)
   data           Json       @default("{}")
   /// Источник каждого поля: dadata | client_db | manual

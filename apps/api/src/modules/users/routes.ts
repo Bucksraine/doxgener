@@ -2,7 +2,7 @@ import type { Role } from '@prisma/client';
 import { Router } from 'express';
 import { prisma } from '../../db';
 import { audit } from '../../lib/audit';
-import { badRequest, HttpError, notFound, requireString } from '../../lib/http';
+import { badRequest, HttpError, notFound, requireString, uuidParam } from '../../lib/http';
 import { assertUserSeatAvailable, getLimits, usedUserSeats } from '../../lib/limits';
 import { orgIdOf, orgScope, requireRole } from '../../middleware/session';
 import { createInviteLink } from '../auth/invites';
@@ -69,14 +69,16 @@ usersRouter.post('/org/users', async (req, res) => {
 
 usersRouter.delete('/org/invites/:id', async (req, res) => {
   const organizationId = orgIdOf(req);
-  const { count } = await prisma.invite.deleteMany({ where: { id: req.params.id, organizationId, usedAt: null } });
+  const { count } = await prisma.invite.deleteMany({
+    where: { id: uuidParam(req.params.id), organizationId, usedAt: null },
+  });
   if (!count) throw notFound();
   await audit({ organizationId, userId: req.auth!.user.id, action: 'invite_revoked', entity: 'invite', entityId: req.params.id });
   res.json({ ok: true });
 });
 
 async function findOrgUser(organizationId: string, id: string) {
-  const user = await prisma.user.findFirst({ where: { id, organizationId } });
+  const user = await prisma.user.findFirst({ where: { id: uuidParam(id), organizationId } });
   if (!user) throw notFound();
   return user;
 }

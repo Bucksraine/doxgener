@@ -1,5 +1,6 @@
 // Демо-данные для локальной разработки. Пересоздаёт всё с нуля — только для dev-базы.
 // Пароль всех демо-пользователей: demo12345
+import { clientSearchText } from '@doxgener/core';
 import { PrismaClient, type Prisma } from '@prisma/client';
 import argon2 from 'argon2';
 
@@ -107,6 +108,7 @@ function clientRow(organizationId: string, c: ClientSeed): Prisma.ClientCreateMa
     type: c.type,
     inn: c.data.client_inn!,
     name: c.data.client_short_name!,
+    search: clientSearchText(c.data),
     data: c.data,
     sources,
   };
