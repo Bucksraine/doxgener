@@ -42,14 +42,15 @@ export function requisiteStatus(
   const spec = requisiteSpec(key, clientType);
   if (!spec || value.length < spec.length) return null;
   const bik = values.client_bik ?? '';
-  const error = {
+  const checks: Record<string, () => string | null> = {
     client_inn: () => validateInn(value, clientType),
     client_kpp: () => validateKpp(value),
     client_ogrn: () => validateOgrn(value, clientType),
     client_bik: () => validateBik(value),
     client_account: () => validateAccount(value, bik),
     client_corr_account: () => validateCorrAccount(value, bik),
-  }[key]?.();
+  };
+  const error = checks[key]?.();
   if (error) return { ok: false, text: error };
   const okText: Record<string, string> = {
     client_inn: 'Контрольная цифра сошлась',
