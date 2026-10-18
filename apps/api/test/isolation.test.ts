@@ -3,9 +3,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../src/db';
 import { createInviteLink } from '../src/modules/auth/invites';
+import { makeDocx } from './helpers/docx';
 import { freshDb, loginAs, twoFirms } from './helpers/fixtures';
 
-type Ids = { clientB: string; userB: string; inviteB: string };
+type Ids = {
+  clientB: string;
+  userB: string;
+  inviteB: string;
+  templateB: string;
+  versionB: string;
+  templateA: string;
+};
 type Case = { name: string; method: 'get' | 'patch' | 'delete' | 'post'; path: (ids: Ids) => string; body?: object };
 
 const CASES: Case[] = [
@@ -20,6 +28,18 @@ const CASES: Case[] = [
   { name: 'правка сотрудника', method: 'patch', path: (i) => `/api/org/users/${i.userB}`, body: { status: 'disabled' } },
   { name: 'сброс пароля сотрудника', method: 'post', path: (i) => `/api/org/users/${i.userB}/password-reset` },
   { name: 'отзыв приглашения', method: 'delete', path: (i) => `/api/org/invites/${i.inviteB}` },
+  { name: 'карточка шаблона', method: 'get', path: (i) => `/api/templates/${i.templateB}` },
+  { name: 'правка шаблона', method: 'patch', path: (i) => `/api/templates/${i.templateB}`, body: { name: 'взлом' } },
+  {
+    name: 'файл версии шаблона',
+    method: 'get',
+    path: (i) => `/api/templates/${i.templateB}/versions/${i.versionB}/file`,
+  },
+  {
+    name: 'чужая версия через свой шаблон',
+    method: 'get',
+    path: (i) => `/api/templates/${i.templateA}/versions/${i.versionB}/file`,
+  },
 ];
 
 describe('изоляция фирм: фирма А → записи фирмы Б = 404', () => {
@@ -28,7 +48,15 @@ describe('изоляция фирм: фирма А → записи фирмы �
 
   beforeAll(async () => {
     await freshDb();
-    const { b, ownerB } = await twoFirms();
+    const { a, b, ownerB } = await twoFirms();
+    const templateFor = async (organizationId: string, name: string) => {
+      const t = await prisma.template.create({ data: { organizationId, name, docKind: 'Договор' } });
+      const v = await prisma.templateVersion.create({ data: { templateId: t.id, organizationId, filePath: 'x.docx' } });
+      await prisma.template.update({ where: { id: t.id }, data: { currentVersionId: v.id } });
+      return { t, v };
+    };
+    const tb = await templateFor(b.id, 'Шаблон Б');
+    const ta = await templateFor(a.id, 'Шаблон А');
     const client = await prisma.client.create({
       data: { organizationId: b.id, type: 'ooo', inn: '7701234560', name: 'Клиент Б', data: { client_short_name: 'Клиент Б' } },
     });
@@ -39,7 +67,14 @@ describe('изоляция фирм: фирма А → записи фирмы �
       kind: 'invite',
       createdById: ownerB.id,
     });
-    ids = { clientB: client.id, userB: ownerB.id, inviteB: invite.id };
+    ids = {
+      clientB: client.id,
+      userB: ownerB.id,
+      inviteB: invite.id,
+      templateB: tb.t.id,
+      versionB: tb.v.id,
+      templateA: ta.t.id,
+    };
     ownerA = await loginAs('owner@a.test');
   });
 
@@ -52,6 +87,15 @@ describe('изоляция фирм: фирма А → записи фирмы �
     expect(await prisma.client.findUnique({ where: { id: ids.clientB } })).toMatchObject({ name: 'Клиент Б' });
     expect(await prisma.user.findUnique({ where: { id: ids.userB } })).toMatchObject({ status: 'active' });
     expect(await prisma.invite.findUnique({ where: { id: ids.inviteB } })).not.toBeNull();
+    expect(await prisma.template.findUnique({ where: { id: ids.templateB } })).toMatchObject({ name: 'Шаблон Б' });
+  });
+
+  it('загрузка версии в чужой шаблон — 404', async () => {
+    const res = await ownerA
+      .post(`/api/templates/${ids.templateB}/versions`)
+      .attach('file', makeDocx(['{doc_number}']), 'x.docx');
+    expect(res.status).toBe(404);
+    expect(await prisma.templateVersion.count({ where: { templateId: ids.templateB } })).toBe(1);
   });
 
   it('списки фирмы А не содержат записей фирмы Б', async () => {
@@ -59,5 +103,7 @@ describe('изоляция фирм: фирма А → записи фирмы �
     const users = (await ownerA.get('/api/org/users')).body;
     expect(users.users.map((u: { email: string }) => u.email)).not.toContain('owner@b.test');
     expect(users.invites).toEqual([]);
+    const templates = (await ownerA.get('/api/templates')).body.templates;
+    expect(templates.map((t: { name: string }) => t.name)).toEqual(['Шаблон А']);
   });
 });

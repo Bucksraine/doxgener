@@ -4,6 +4,7 @@ import { loadSession, sameOriginOnly } from './middleware/session';
 import { authRouter } from './modules/auth/routes';
 import { clientsRouter } from './modules/clients/routes';
 import { lookupRouter } from './modules/lookup/routes';
+import { templatesRouter } from './modules/templates/routes';
 import { usersRouter } from './modules/users/routes';
 
 // Собирает приложение без listen — так его можно гонять в supertest.
@@ -22,6 +23,7 @@ export function createApp() {
   app.use('/api', usersRouter);
   app.use('/api', lookupRouter);
   app.use('/api', clientsRouter);
+  app.use('/api', templatesRouter);
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'not_found' });

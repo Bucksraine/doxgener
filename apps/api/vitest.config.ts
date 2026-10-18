@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 // Тесты API ходят только в TEST_DATABASE_URL — dev-база не трогается.
@@ -13,6 +15,7 @@ export default defineConfig({
       NODE_ENV: 'test',
       DATABASE_URL: testDbUrl,
       DADATA_API_KEY: '',
+      STORAGE_DIR: path.join(tmpdir(), 'doxgener-test-storage'),
     },
     globalSetup: ['./test/global-setup.ts'],
     // Одна база на все файлы — гоняем последовательно

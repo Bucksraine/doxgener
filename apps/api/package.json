@@ -19,10 +19,15 @@
     "@doxgener/core": "workspace:*",
     "@prisma/client": "6.10.1",
     "argon2": "0.43.0",
-    "express": "5.1.0"
+    "docxtemplater": "3.63.2",
+    "express": "5.1.0",
+    "lodash": "4.17.21",
+    "multer": "2.0.1",
+    "pizzip": "3.2.0"
   },
   "devDependencies": {
     "@types/express": "5.0.3",
+    "@types/multer": "1.4.13",
     "@types/node": "22.15.30",
     "@types/supertest": "6.0.3",
     "dotenv-cli": "8.0.0",
