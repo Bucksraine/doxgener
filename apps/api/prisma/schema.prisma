@@ -1,0 +1,269 @@
+// Модель данных — раздел 9 ТЗ (+ sessions). Отличия от ТЗ: docs/PLAN-day1.md.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  start
+  business
+  own
+
+  @@map("plan")
+}
+
+enum Role {
+  owner
+  staff
+  superadmin
+
+  @@map("role")
+}
+
+enum UserStatus {
+  active
+  disabled
+
+  @@map("user_status")
+}
+
+enum InviteKind {
+  invite
+  password_reset
+
+  @@map("invite_kind")
+}
+
+enum ClientType {
+  ooo
+  ip
+
+  @@map("client_type")
+}
+
+enum TemplateClientType {
+  ooo
+  ip
+  any
+
+  @@map("template_client_type")
+}
+
+enum CustomFieldType {
+  text
+  number
+  date
+  money
+
+  @@map("custom_field_type")
+}
+
+model Organization {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String
+  plan          Plan     @default(start)
+  /// { users: number, templates: number }
+  limits        Json     @default("{\"users\": 3, \"templates\": 5}")
+  /// Реквизиты исполнителя — переменные exec_*
+  execDetails   Json     @default("{}") @map("exec_details")
+  numberingMask String   @default("{YYYY}/{N}") @map("numbering_mask")
+  nextNumber    Int      @default(1) @map("next_number")
+  /// Год, к которому относится next_number: {N} сбрасывается каждый год
+  numberingYear Int?     @map("numbering_year")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  users            User[]
+  invites          Invite[]
+  clients          Client[]
+  customFields     CustomField[]
+  templates        Template[]
+  templateVersions TemplateVersion[]
+  documents        Document[]
+  auditLog         AuditLog[]
+  actingSessions   Session[]
+
+  @@map("organizations")
+}
+
+model User {
+  id             String     @id @default(uuid()) @db.Uuid
+  /// null — у суперадмина
+  organizationId String?    @map("organization_id") @db.Uuid
+  email          String     @unique
+  passwordHash   String     @map("password_hash")
+  name           String
+  role           Role
+  status         UserStatus @default(active)
+  lastLoginAt    DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization     Organization?     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sessions         Session[]
+  invitesCreated   Invite[]
+  templateVersions TemplateVersion[]
+  documents        Document[]
+  auditLog         AuditLog[]
+
+  @@index([organizationId])
+  @@map("users")
+}
+
+model Session {
+  /// sha256 от токена из cookie; сам токен в базе не хранится
+  id                   String   @id
+  userId               String   @map("user_id") @db.Uuid
+  /// Вход суперадмина «от имени» организации (F-20)
+  actingOrganizationId String?  @map("acting_organization_id") @db.Uuid
+  expiresAt            DateTime @map("expires_at") @db.Timestamptz(3)
+  lastSeenAt           DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  ip                   String?
+  userAgent            String?  @map("user_agent")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  actingOrganization Organization? @relation(fields: [actingOrganizationId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Invite {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  email          String
+  role           Role
+  kind           InviteKind @default(invite)
+  tokenHash      String     @unique @map("token_hash")
+  expiresAt      DateTime   @map("expires_at") @db.Timestamptz(3)
+  usedAt         DateTime?  @map("used_at") @db.Timestamptz(3)
+  createdById    String?    @map("created_by") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@map("invites")
+}
+
+model Client {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  type           ClientType
+  inn            String
+  name           String
+  /// Значения полей client_* (ключи словаря и custom_*)
+  data           Json       @default("{}")
+  /// Источник каждого поля: dadata | client_db | manual
+  sources        Json       @default("{}")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  documents    Document[]
+
+  @@unique([organizationId, inn])
+  @@index([organizationId, name])
+  @@map("clients")
+}
+
+model CustomField {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  key            String
+  label          String
+  type           CustomFieldType @default(text)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, key])
+  @@map("custom_fields")
+}
+
+model Template {
+  id               String             @id @default(uuid()) @db.Uuid
+  organizationId   String             @map("organization_id") @db.Uuid
+  name             String
+  docKind          String             @map("doc_kind")
+  clientType       TemplateClientType @default(any) @map("client_type")
+  currentVersionId String?            @unique @map("current_version_id") @db.Uuid
+  /// { [tag]: { label, required, group } }
+  fieldSettings    Json               @default("{}") @map("field_settings")
+  archived         Boolean            @default(false)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  currentVersion TemplateVersion?  @relation("CurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  versions       TemplateVersion[] @relation("Versions")
+
+  @@index([organizationId])
+  @@map("templates")
+}
+
+model TemplateVersion {
+  id             String   @id @default(uuid()) @db.Uuid
+  templateId     String   @map("template_id") @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  filePath       String   @map("file_path")
+  /// Результат разбора: знакомые и новые теги
+  tags           Json     @default("{}")
+  uploadedById   String?  @map("uploaded_by") @db.Uuid
+  uploadedAt     DateTime @default(now()) @map("uploaded_at") @db.Timestamptz(3)
+
+  template     Template     @relation("Versions", fields: [templateId], references: [id], onDelete: Cascade)
+  currentOf    Template?    @relation("CurrentVersion")
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  uploadedBy   User?        @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  documents    Document[]
+
+  @@index([templateId])
+  @@index([organizationId])
+  @@map("template_versions")
+}
+
+model Document {
+  id                String   @id @default(uuid()) @db.Uuid
+  organizationId    String   @map("organization_id") @db.Uuid
+  templateVersionId String   @map("template_version_id") @db.Uuid
+  clientId          String?  @map("client_id") @db.Uuid
+  number            String
+  docDate           DateTime @map("doc_date") @db.Date
+  /// Полный снимок значений на момент генерации — для перевыпуска
+  data              Json
+  filePath          String   @map("file_path")
+  createdById       String?  @map("created_by") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization    Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  templateVersion TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  client          Client?         @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  createdBy       User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  /// Не unique: повтор номера — только предупреждение
+  @@index([organizationId, number])
+  @@index([organizationId, createdAt])
+  @@map("documents")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  /// null — действия суперадмина и неудачный вход по неизвестному email
+  organizationId String?  @map("organization_id") @db.Uuid
+  userId         String?  @map("user_id") @db.Uuid
+  action         String
+  entity         String?
+  entityId       String?  @map("entity_id")
+  meta           Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@map("audit_log")
+}
