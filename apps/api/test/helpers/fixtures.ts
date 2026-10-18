@@ -4,6 +4,7 @@ import { createApp } from '../../src/app';
 import { prisma } from '../../src/db';
 import { loginLimiter } from '../../src/lib/rate-limit';
 import { hashPassword } from '../../src/modules/auth/passwords';
+import { clearDadataCache } from '../../src/modules/lookup/dadata';
 import { resetDb } from './db';
 
 export const PASSWORD = 'test-pass-123';
@@ -15,6 +16,7 @@ const passwordHash = () => (cachedHash ??= hashPassword(PASSWORD));
 export async function freshDb() {
   await resetDb();
   loginLimiter.clear();
+  clearDadataCache();
 }
 
 export async function createOrg(name: string, plan: Plan = 'start', limits = { users: 3, templates: 5 }) {

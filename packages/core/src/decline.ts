@@ -1,4 +1,5 @@
 // Склонение подписанта: ФИО — через petrovich, должность — по своему словарю.
+/// <reference path="./petrovich.d.ts" />
 import petrovich from 'petrovich';
 
 const splitWords = (s: string) => s.trim().split(/\s+/).filter(Boolean);

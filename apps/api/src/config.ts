@@ -5,7 +5,12 @@ export const config = {
   isProd: env.NODE_ENV === 'production',
   appUrl: env.APP_URL ?? 'http://localhost:5173',
   storageDir: env.STORAGE_DIR ?? './storage',
-  dadataApiKey: env.DADATA_API_KEY ?? '',
+  // Читается при каждом запросе: ключ можно добавить в окружение без пересборки.
+  get dadataApiKey() {
+    return env.DADATA_API_KEY ?? '';
+  },
+  dadataTimeoutMs: 3000,
+  dadataCacheTtlMs: 24 * 60 * 60 * 1000,
   sessionCookie: 'dx_session',
   sessionTtlMs: 7 * 24 * 60 * 60 * 1000,
   inviteTtlMs: 7 * 24 * 60 * 60 * 1000,
