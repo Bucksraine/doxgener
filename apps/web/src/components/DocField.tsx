@@ -2,9 +2,10 @@ import { getVariable, type ClientKind } from '@doxgener/core';
 import { CellsInput, requisiteSpec, requisiteStatus } from './CellsInput';
 import { inputClass } from '../ui';
 
-export type FieldSource = 'manual' | 'dadata' | 'client_db';
+// quick — распознано быстрым вводом (на сервер уходит как manual).
+export type FieldSource = 'manual' | 'dadata' | 'client_db' | 'quick';
 
-const SOURCE_LABEL: Record<FieldSource, string> = { manual: 'вручную', dadata: 'из DaData', client_db: 'из базы' };
+const SOURCE_LABEL: Record<FieldSource, string> = { manual: 'вручную', dadata: 'из DaData', client_db: 'из базы', quick: 'распознано' };
 
 // Тип поля: из словаря или из настроек переменной фирмы.
 export function fieldType(key: string, customTypes: Record<string, string>): string {

@@ -94,6 +94,12 @@
   100% { opacity: 1; transform: scale(1) rotate(-12deg); }
 }
 
+/* Появление карточек и выпадающих списков */
+@keyframes dx-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* Поле, заполненное быстрым вводом, на секунду подсвечивается */
 @keyframes fill-flash {
   0% { box-shadow: 0 0 0 3px var(--brand-200); background-color: var(--brand-50); }
@@ -137,6 +143,11 @@ mark.dx-missing {
   color: #2b4c7e;
   border-radius: 3px;
   padding: 0 2px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+mark.dx-missing:hover {
+  background: #cfdcf1;
 }
 
 /* docx-preview: страница документа на фоне рабочей области */
