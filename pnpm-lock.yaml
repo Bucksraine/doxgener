@@ -92,6 +92,10 @@ importers:
         version: 3.2.4(@types/node@22.15.30)(jiti@2.7.0)(lightningcss@1.30.1)(tsx@4.20.3)
 
   packages/core:
+    dependencies:
+      petrovich:
+        specifier: 0.2.1
+        version: 0.2.1
     devDependencies:
       typescript:
         specifier: 5.8.3
@@ -1298,6 +1302,9 @@ packages:
   pathval@2.0.1:
     resolution: {integrity: sha512-//nshmD55c46FuFw26xV/xFAaB5HF9Xdap7HJBBnrKdAd6/GxDBaNA1870O79+9ueg61cZLSVc+OaFlfmObYVQ==}
     engines: {node: '>= 14.16'}
+
+  petrovich@0.2.1:
+    resolution: {integrity: sha512-qBuAhvo7C0nusL4ZhgK+tcHYTX8uqkHFyQVbVcvB6/h3K1Hu2zPXT4hnX9/o5MSXc28AGkaoatqX/3D/KEhM+Q==}
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
@@ -2760,6 +2767,8 @@ snapshots:
   pathe@2.0.3: {}
 
   pathval@2.0.1: {}
+
+  petrovich@0.2.1: {}
 
   picocolors@1.1.1: {}
 
