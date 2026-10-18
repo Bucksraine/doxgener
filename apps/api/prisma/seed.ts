@@ -3,6 +3,8 @@
 import { clientSearchText } from '@doxgener/core';
 import { PrismaClient, type Prisma } from '@prisma/client';
 import argon2 from 'argon2';
+import { demoTemplates } from '../src/modules/templates/demo';
+import { createTemplate } from '../src/modules/templates/service';
 
 const prisma = new PrismaClient();
 const DEMO_PASSWORD = 'demo12345';
@@ -144,6 +146,7 @@ async function main() {
         exec_corr_account: '30101810400000000225',
         exec_signer_name: 'Орлова Елена Николаевна',
         exec_signer_position: 'Генеральный директор',
+        exec_signer_basis: 'Устава',
       },
       users: {
         create: [
@@ -155,6 +158,20 @@ async function main() {
   });
   await prisma.client.createMany({ data: demoClients.map((c) => clientRow(demo.id, c)) });
 
+  // Демо-шаблоны загружаются той же логикой, что и через интерфейс.
+  const owner = await prisma.user.findUniqueOrThrow({ where: { email: 'owner@demo.local' } });
+  for (const t of demoTemplates()) {
+    await createTemplate({
+      organizationId: demo.id,
+      userId: owner.id,
+      buffer: t.buffer,
+      name: t.name,
+      docKind: t.docKind,
+      clientType: t.clientType,
+      newFields: t.newFields,
+    });
+  }
+
   const firmB = await prisma.organization.create({
     data: {
       name: 'Фирма Б',
@@ -164,7 +181,7 @@ async function main() {
   });
   await prisma.client.create({ data: clientRow(firmB.id, demoClients[0]!) });
 
-  console.log('Seed готов: Демо-Бухгалтерия (5 клиентов), Фирма Б (1 клиент), суперадмин.');
+  console.log('Seed готов: Демо-Бухгалтерия (5 клиентов, 3 шаблона), Фирма Б (1 клиент), суперадмин.');
 }
 
 main()

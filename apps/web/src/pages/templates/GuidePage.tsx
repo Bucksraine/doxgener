@@ -93,6 +93,27 @@ export function GuidePage() {
       </section>
 
       <section className="mb-8 rounded-xl border border-slate-200 bg-white p-5">
+        <h2 className="mb-1 text-lg font-semibold">Примеры размеченных шаблонов</h2>
+        <p className="mb-3 text-sm text-slate-600">Откройте в Word и посмотрите, как стоят переменные. Можно взять за основу.</p>
+        <div className="flex flex-wrap gap-3">
+          {[
+            ['dogovor-ooo.docx', 'Договор с ООО'],
+            ['dogovor-ip.docx', 'Договор с ИП'],
+            ['dopsoglashenie.docx', 'Допсоглашение (ООО и ИП в одном)'],
+          ].map(([file, title]) => (
+            <a
+              key={file}
+              href={`/examples/${file}`}
+              download
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-blue-700 hover:bg-slate-50"
+            >
+              ⬇ {title}
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section className="mb-8 rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="mb-3 text-lg font-semibold">Правила разметки</h2>
         <ul className="space-y-2 text-slate-700">
           <li>

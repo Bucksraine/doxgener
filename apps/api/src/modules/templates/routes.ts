@@ -1,14 +1,24 @@
-import { formFieldsFor, getVariable, GROUP_LABELS } from '@doxgener/core';
-import type { CustomFieldType, Prisma, TemplateClientType } from '@prisma/client';
+import type { Prisma, TemplateClientType } from '@prisma/client';
 import { Router, type Request } from 'express';
 import multer from 'multer';
 import { prisma } from '../../db';
 import { audit } from '../../lib/audit';
-import { badRequest, HttpError, notFound, uuidParam } from '../../lib/http';
+import { badRequest, notFound, uuidParam } from '../../lib/http';
 import { assertTemplateSlotAvailable } from '../../lib/limits';
 import { loadFile, saveFile } from '../../lib/storage';
 import { orgIdOf, orgScope, requireRole } from '../../middleware/session';
-import { inspectDocx, type InspectResult } from './inspect';
+import {
+  assertSavable,
+  CLIENT_TYPES,
+  createCustomFields,
+  createTemplate,
+  defaultSettings,
+  inspectForOrg,
+  mergeSettings,
+  parseNewFields,
+  tagsJson,
+  type FieldSetting,
+} from './service';
 
 // F-8/F-9/F-10: шаблоны фирмы. Пользуются все сотрудники, меняет только владелец.
 export const templatesRouter = Router();
@@ -34,13 +44,7 @@ function docxUpload(req: Request, res: Parameters<ReturnType<typeof upload.singl
   });
 }
 
-const CLIENT_TYPES: TemplateClientType[] = ['ooo', 'ip', 'any'];
-const CUSTOM_TYPES: CustomFieldType[] = ['text', 'number', 'date', 'money'];
-
-type FieldSetting = { label: string; required: boolean; group: string };
-type NewFieldInput = { label: string; type: CustomFieldType };
-
-// Метаданные приходят в multipart-поле meta (JSON) или в JSON-теле PATCH.
+// Метаданные приходят в multipart-поле meta (JSON).
 function parseMeta(req: Request): Record<string, unknown> {
   const raw = req.body?.meta;
   if (raw === undefined) return {};
@@ -51,77 +55,6 @@ function parseMeta(req: Request): Record<string, unknown> {
   } catch {
     throw badRequest('meta — JSON-объект');
   }
-}
-
-function parseNewFields(raw: unknown): Map<string, NewFieldInput> {
-  const result = new Map<string, NewFieldInput>();
-  if (raw === undefined) return result;
-  if (!raw || typeof raw !== 'object') throw badRequest('newFields — объект');
-  for (const [key, value] of Object.entries(raw as Record<string, { label?: unknown; type?: unknown }>)) {
-    const label = typeof value?.label === 'string' ? value.label.trim() : '';
-    const type = (value?.type ?? 'text') as CustomFieldType;
-    if (!label) throw badRequest(`Укажите подпись для поля ${key}`, { field: key });
-    if (!CUSTOM_TYPES.includes(type)) throw badRequest(`Тип поля ${key}: text, number, date или money`, { field: key });
-    result.set(key, { label: label.slice(0, 200), type });
-  }
-  return result;
-}
-
-async function orgCustomFields(organizationId: string) {
-  const fields = await prisma.customField.findMany({ where: { organizationId }, select: { key: true, label: true } });
-  return new Map(fields.map((f) => [f.key, f.label]));
-}
-
-// Ошибки разметки и новые поля без подписи — шаблон не сохраняется (422).
-function assertSavable(result: InspectResult, newFields: Map<string, NewFieldInput>) {
-  if (result.errors.length) {
-    throw new HttpError(422, 'template_errors', 'В шаблоне ошибки разметки', { errors: result.errors });
-  }
-  const missing = result.new.map((t) => t.key).filter((k) => !newFields.has(k));
-  if (missing.length) {
-    throw new HttpError(422, 'new_fields_unlabeled', 'Задайте подписи новым полям', { missing });
-  }
-}
-
-// Поля формы: переменные шаблона плюс исходные поля вычисляемых ({client_signer_name_gen} → ФИО подписанта).
-// Вычисляемые и реквизиты исполнителя в форму не попадают.
-function defaultSettings(result: InspectResult, newFields: Map<string, NewFieldInput>): Record<string, FieldSetting> {
-  const customLabels = new Map(result.known.filter((t) => t.source === 'custom').map((t) => [t.key, t.label]));
-  for (const [key, f] of newFields) customLabels.set(key, f.label);
-  const tags = [...result.known.map((t) => t.key), ...result.new.map((t) => t.key)];
-
-  const settings: Record<string, FieldSetting> = {};
-  for (const key of formFieldsFor(tags)) {
-    const system = getVariable(key);
-    settings[key] = system
-      ? { label: system.label, required: true, group: GROUP_LABELS[system.group] }
-      : { label: customLabels.get(key) ?? key, required: true, group: 'Поля фирмы' };
-  }
-  return settings;
-}
-
-function mergeSettings(
-  base: Record<string, FieldSetting>,
-  overrides: unknown,
-  allowed: Set<string>,
-): Record<string, FieldSetting> {
-  if (overrides === undefined) return base;
-  if (!overrides || typeof overrides !== 'object') throw badRequest('fieldSettings — объект');
-  const result = { ...base };
-  for (const [key, value] of Object.entries(overrides as Record<string, Partial<FieldSetting>>)) {
-    if (!allowed.has(key)) throw badRequest(`Поля ${key} нет в шаблоне`, { field: key });
-    const current = result[key]!;
-    result[key] = {
-      label: typeof value?.label === 'string' && value.label.trim() ? value.label.trim().slice(0, 200) : current.label,
-      required: typeof value?.required === 'boolean' ? value.required : current.required,
-      group: current.group,
-    };
-  }
-  return result;
-}
-
-function tagsJson(result: InspectResult): Prisma.InputJsonObject {
-  return { known: result.known, new: result.new.map((t) => t.key) } as Prisma.InputJsonObject;
 }
 
 const versionSelect = {
@@ -139,16 +72,6 @@ async function findTemplate(req: Request) {
   return template;
 }
 
-async function createCustomFields(tx: Prisma.TransactionClient, organizationId: string, fields: Map<string, NewFieldInput>) {
-  for (const [key, f] of fields) {
-    await tx.customField.upsert({
-      where: { organizationId_key: { organizationId, key } },
-      create: { organizationId, key, label: f.label, type: f.type },
-      update: {},
-    });
-  }
-}
-
 // Переменные фирмы — для справочника при разметке шаблонов.
 templatesRouter.get('/custom-fields', orgScope, async (req, res) => {
   const fields = await prisma.customField.findMany({
@@ -161,7 +84,7 @@ templatesRouter.get('/custom-fields', orgScope, async (req, res) => {
 
 templatesRouter.post('/templates/inspect', ownerOnly, async (req, res) => {
   const buffer = await docxUpload(req, res);
-  res.json(inspectDocx(buffer, await orgCustomFields(orgIdOf(req))));
+  res.json(await inspectForOrg(orgIdOf(req), buffer));
 });
 
 templatesRouter.get('/templates', async (req, res) => {
@@ -205,27 +128,17 @@ templatesRouter.post('/templates', ownerOnly, async (req, res) => {
   if (!docKind) throw badRequest('Укажите вид документа', { field: 'docKind' });
   if (!CLIENT_TYPES.includes(clientType)) throw badRequest('Тип клиента: ooo, ip или any', { field: 'clientType' });
 
-  const newFields = parseNewFields(meta.newFields);
-  const result = inspectDocx(buffer, await orgCustomFields(organizationId));
-  assertSavable(result, newFields);
-  await assertTemplateSlotAvailable(organizationId);
-
-  const base = defaultSettings(result, newFields);
-  const fieldSettings = mergeSettings(base, meta.fieldSettings, new Set(Object.keys(base)));
-  const filePath = await saveFile(organizationId, 'templates', buffer, 'docx');
-  const userId = req.auth!.user.id;
-
-  const template = await prisma.$transaction(async (tx) => {
-    await createCustomFields(tx, organizationId, newFields);
-    const t = await tx.template.create({ data: { organizationId, name, docKind, clientType, fieldSettings } });
-    const v = await tx.templateVersion.create({
-      data: { templateId: t.id, organizationId, filePath, tags: tagsJson(result), uploadedById: userId },
-    });
-    return tx.template.update({ where: { id: t.id }, data: { currentVersionId: v.id } });
+  const created = await createTemplate({
+    organizationId,
+    userId: req.auth!.user.id,
+    buffer,
+    name,
+    docKind,
+    clientType,
+    newFields: parseNewFields(meta.newFields),
+    fieldSettings: meta.fieldSettings,
   });
-
-  await audit({ organizationId, userId, action: 'template_created', entity: 'template', entityId: template.id });
-  res.status(201).json({ template, inspect: result });
+  res.status(201).json(created);
 });
 
 templatesRouter.patch('/templates/:id', ownerOnly, async (req, res) => {
@@ -275,7 +188,7 @@ templatesRouter.post('/templates/:id/versions', ownerOnly, async (req, res) => {
   const buffer = await docxUpload(req, res);
   const meta = parseMeta(req);
   const newFields = parseNewFields(meta.newFields);
-  const result = inspectDocx(buffer, await orgCustomFields(organizationId));
+  const result = await inspectForOrg(organizationId, buffer);
   assertSavable(result, newFields);
 
   const current = template.fieldSettings as Record<string, FieldSetting>;
@@ -312,8 +225,10 @@ templatesRouter.get('/templates/:id/versions/:versionId/file', async (req, res) 
   });
   if (!version) throw notFound();
   const file = await loadFile(version.filePath);
-  const filename = `${template.name}.docx`;
   res.setHeader('Content-Type', DOCX_MIME);
-  res.setHeader('Content-Disposition', `attachment; filename="template.docx"; filename*=UTF-8''${encodeURIComponent(filename)}`);
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename="template.docx"; filename*=UTF-8''${encodeURIComponent(`${template.name}.docx`)}`,
+  );
   res.send(file);
 });
