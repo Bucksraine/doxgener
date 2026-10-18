@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../src/db';
 import { createInviteLink } from '../src/modules/auth/invites';
 import { makeDocx } from './helpers/docx';
+import { demoTemplateFor, OOO_VALUES } from './helpers/documents';
 import { freshDb, loginAs, twoFirms } from './helpers/fixtures';
 
 type Ids = {
@@ -13,6 +14,7 @@ type Ids = {
   templateB: string;
   versionB: string;
   templateA: string;
+  documentB: string;
 };
 type Case = { name: string; method: 'get' | 'patch' | 'delete' | 'post'; path: (ids: Ids) => string; body?: object };
 
@@ -40,7 +42,26 @@ const CASES: Case[] = [
     method: 'get',
     path: (i) => `/api/templates/${i.templateA}/versions/${i.versionB}/file`,
   },
+  { name: 'карточка документа', method: 'get', path: (i) => `/api/documents/${i.documentB}` },
+  { name: 'файл документа', method: 'get', path: (i) => `/api/documents/${i.documentB}/file` },
+  { name: 'перевыпуск документа', method: 'get', path: (i) => `/api/documents/${i.documentB}/reissue` },
+  { name: 'удаление документа', method: 'delete', path: (i) => `/api/documents/${i.documentB}` },
+  {
+    name: 'генерация по чужому шаблону',
+    method: 'post',
+    path: () => '/api/documents',
+    body: { clientType: 'ooo', values: {} },
+  },
+  {
+    name: 'предпросмотр по чужому шаблону',
+    method: 'post',
+    path: () => '/api/documents/preview',
+    body: { clientType: 'ooo', values: {} },
+  },
 ];
+
+// templateId подставляется в тело для кейсов генерации.
+const withTemplate = (c: Case, ids: Ids) => (c.body && c.path(ids).startsWith('/api/documents') ? { ...c.body, templateId: ids.templateB } : c.body);
 
 describe('изоляция фирм: фирма А → записи фирмы Б = 404', () => {
   let ids: Ids;
@@ -67,6 +88,17 @@ describe('изоляция фирм: фирма А → записи фирмы �
       kind: 'invite',
       createdById: ownerB.id,
     });
+    const document = await prisma.document.create({
+      data: {
+        organizationId: b.id,
+        templateVersionId: tb.v.id,
+        clientId: client.id,
+        number: 'Б-1',
+        docDate: new Date('2026-10-18'),
+        data: { values: {} },
+        filePath: 'x.docx',
+      },
+    });
     ids = {
       clientB: client.id,
       userB: ownerB.id,
@@ -74,13 +106,25 @@ describe('изоляция фирм: фирма А → записи фирмы �
       templateB: tb.t.id,
       versionB: tb.v.id,
       templateA: ta.t.id,
+      documentB: document.id,
     };
     ownerA = await loginAs('owner@a.test');
   });
 
-  it.each(CASES)('$name', async ({ method, path, body }) => {
-    const res = await ownerA[method](path(ids)).send(body);
+  it.each(CASES)('$name', async (c) => {
+    const res = await ownerA[c.method](c.path(ids)).send(withTemplate(c, ids));
     expect(res.status).toBe(404);
+  });
+
+  it('генерация по своему шаблону с клиентом фирмы Б — 404', async () => {
+    const a = await prisma.organization.findFirstOrThrow({ where: { name: 'Фирма А' } });
+    const own = await demoTemplateFor(a.id, 'dogovor-ooo.docx');
+    const res = await ownerA
+      .post('/api/documents')
+      .send({ templateId: own.id, clientId: ids.clientB, clientType: 'ooo', values: OOO_VALUES, saveToClient: true });
+    expect(res.status).toBe(404);
+    expect(await prisma.document.count({ where: { organizationId: a.id } })).toBe(0);
+    expect(await prisma.client.findUnique({ where: { id: ids.clientB } })).toMatchObject({ name: 'Клиент Б' });
   });
 
   it('данные фирмы Б не изменились', async () => {
@@ -88,6 +132,7 @@ describe('изоляция фирм: фирма А → записи фирмы �
     expect(await prisma.user.findUnique({ where: { id: ids.userB } })).toMatchObject({ status: 'active' });
     expect(await prisma.invite.findUnique({ where: { id: ids.inviteB } })).not.toBeNull();
     expect(await prisma.template.findUnique({ where: { id: ids.templateB } })).toMatchObject({ name: 'Шаблон Б' });
+    expect(await prisma.document.findUnique({ where: { id: ids.documentB } })).not.toBeNull();
   });
 
   it('загрузка версии в чужой шаблон — 404', async () => {
@@ -106,8 +151,10 @@ describe('изоляция фирм: фирма А → записи фирмы �
     await prisma.customField.create({
       data: { organizationId: (await prisma.organization.findFirstOrThrow({ where: { name: 'Фирма Б' } })).id, key: 'custom_b', label: 'Б' },
     });
-    expect((await ownerA.get('/api/custom-fields')).body.fields).toEqual([]);
+    const fields = (await ownerA.get('/api/custom-fields')).body.fields.map((f: { key: string }) => f.key);
+    expect(fields).not.toContain('custom_b');
     const templates = (await ownerA.get('/api/templates')).body.templates;
-    expect(templates.map((t: { name: string }) => t.name)).toEqual(['Шаблон А']);
+    expect(templates.map((t: { name: string }) => t.name)).not.toContain('Шаблон Б');
+    expect((await ownerA.get('/api/documents')).body.documents.map((d: { number: string }) => d.number)).not.toContain('Б-1');
   });
 });

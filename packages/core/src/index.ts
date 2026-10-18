@@ -5,6 +5,7 @@ export * from './date';
 export * from './decline';
 export * from './merge';
 export * from './money';
+export * from './numbering';
 export * from './search';
 export * from './validate';
 export * from './variables';
