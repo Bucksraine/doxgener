@@ -1,9 +1,64 @@
+@import "@fontsource-variable/inter";
 @import "tailwindcss";
 
+/* Стиль «Гербовая бумага» (docs/BRAND.md): современный минимализм, чернильно-синий акцент.
+   Фирменные приёмы — гильош на входе, реквизиты по клеточкам, печать «Готово». */
+@theme {
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --color-brand-50: #eef2f8;
+  --color-brand-100: #dbe4f1;
+  --color-brand-200: #b9cae4;
+  --color-brand-300: #8fa9d1;
+  --color-brand-400: #5f82b7;
+  --color-brand-500: #3d639c;
+  --color-brand-600: #2b4c7e;
+  --color-brand-700: #223d66;
+  --color-brand-800: #1b3152;
+  --color-brand-900: #13233f;
+
+  --color-ink: #13202e;
+  --color-muted: #5d6b7a;
+  --color-faint: #98a3ae;
+  --color-line: #e2e7ee;
+  --color-canvas: #f4f6f9;
+  --color-ok: #2f7a4f;
+  --color-seal: #2b4c7e;
+
+  --animate-stamp: stamp 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes stamp {
+  0% { opacity: 0; transform: scale(1.8) rotate(-4deg); }
+  60% { opacity: 1; transform: scale(0.94) rotate(-12deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-12deg); }
+}
+
 html {
-  font-size: 17px;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-canvas text-ink;
+  font-feature-settings: "cv11", "ss01", "tnum";
+}
+
+/* Незаполненные поля в предпросмотре документа */
+mark.dx-missing {
+  background: #fff3c4;
+  color: #8a5a00;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+/* docx-preview: страница документа на сером фоне */
+.dx-preview .docx-wrapper {
+  background: transparent !important;
+  padding: 16px !important;
+}
+.dx-preview .docx-wrapper > section.docx {
+  box-shadow: 0 1px 3px rgb(16 24 40 / 0.08), 0 8px 24px rgb(16 24 40 / 0.06) !important;
+  margin-bottom: 16px !important;
 }
