@@ -10,7 +10,7 @@ import { GuidePage } from './pages/templates/GuidePage';
 import { TemplatePage } from './pages/templates/TemplatePage';
 import { TemplatesPage } from './pages/templates/TemplatesPage';
 import { TemplateUploadPage } from './pages/templates/TemplateUploadPage';
-import { HomePage } from './pages/HomePage';
+import { NewDocumentPage } from './pages/new-document/NewDocumentPage';
 import { LoginPage } from './pages/LoginPage';
 import { SetPasswordPage } from './pages/SetPasswordPage';
 
@@ -35,7 +35,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/invite/:token" element={<SetPasswordPage kind="invite" />} />
           <Route path="/reset/:token" element={<SetPasswordPage kind="password_reset" />} />
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
-            <Route index element={<HomePage />} />
+            <Route index element={<NewDocumentPage />} />
             <Route path="clients" element={<ClientsPage />} />
             <Route path="clients/new" element={<ClientFormPage />} />
             <Route path="clients/:id" element={<ClientFormPage />} />

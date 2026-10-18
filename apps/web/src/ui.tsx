@@ -94,7 +94,6 @@ export function CenteredCard({ title, subtitle, children }: { title: string; sub
           {subtitle && <p className="mb-6 text-muted">{subtitle}</p>}
           {children}
         </div>
-        <p className="mt-6 text-center text-sm text-muted">Договор готов. Осталось подписать.</p>
       </div>
     </main>
   );

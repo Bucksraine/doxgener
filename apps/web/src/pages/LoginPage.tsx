@@ -32,7 +32,7 @@ export function LoginPage() {
   }
 
   return (
-    <CenteredCard title="Вход в кабинет" subtitle="Договоры вашей фирмы — без ошибок">
+    <CenteredCard title="Вход в кабинет">
       <form onSubmit={onSubmit} noValidate>
         {serverError && <Alert>{serverError}</Alert>}
         <Field
