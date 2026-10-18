@@ -82,8 +82,9 @@ function adjectiveCase(word: string, gcase: GCase): string | null {
 }
 
 const isAdjective = (w: string) => /(ый|ий|ой)$/.test(w);
-// Наречия внутри должности не склоняются и не обрывают её: «Временно исполняющий обязанности».
-const ADVERBS = new Set(['временно']);
+// Наречия и тире внутри должности не склоняются и не обрывают её:
+// «Временно исполняющий обязанности», «Управляющий — индивидуальный предприниматель».
+const ADVERBS = new Set(['временно', '-', '–', '—']);
 const keepCase = (src: string, out: string) =>
   src.charAt(0) === src.charAt(0).toUpperCase() ? out.charAt(0).toUpperCase() + out.slice(1) : out;
 

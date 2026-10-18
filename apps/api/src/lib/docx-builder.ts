@@ -9,6 +9,8 @@ export type Block =
   | { type: 'cityDate'; city: string; date: string }
   | { type: 'heading'; text: string }
   | { type: 'p'; runs: Run[] }
+  | { type: 'item'; runs: Run[] }
+  | { type: 'plain'; runs: Run[]; align?: 'left' | 'center' | 'right' }
   | { type: 'parties'; left: string[]; right: string[]; leftTitle: string; rightTitle: string };
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -43,6 +45,13 @@ function block(b: Block): string {
       return para(run({ text: b.text, bold: true }), '<w:jc w:val="center"/><w:spacing w:before="240" w:after="120"/>');
     case 'p':
       return para(b.runs.map((r) => run(r)).join(''), '<w:jc w:val="both"/><w:ind w:firstLine="567"/>');
+    case 'item':
+      return para(
+        [run('– '), ...b.runs.map((r) => run(r))].join(''),
+        '<w:jc w:val="both"/><w:ind w:left="567" w:hanging="284"/><w:spacing w:after="20"/>',
+      );
+    case 'plain':
+      return para(b.runs.map((r) => run(r)).join(''), `<w:jc w:val="${b.align ?? 'left'}"/><w:spacing w:after="0"/>`);
     case 'parties': {
       const w = 4819;
       return (

@@ -147,6 +147,13 @@ async function main() {
         exec_signer_name: 'Орлова Елена Николаевна',
         exec_signer_position: 'Генеральный директор',
         exec_signer_basis: 'Устава',
+        exec_ogrn_date: '14.03.2017',
+        exec_okpo: '12345678',
+        exec_okopf: '12300',
+        exec_okfs: '16',
+        exec_okved: '69.20 «Деятельность по оказанию услуг в области бухгалтерского учета»',
+        exec_phone: '+7 495 123-45-67',
+        exec_email: 'info@demo-buh.example',
       },
       users: {
         create: [
@@ -169,6 +176,7 @@ async function main() {
       docKind: t.docKind,
       clientType: t.clientType,
       newFields: t.newFields,
+      optional: t.optional,
     });
   }
 

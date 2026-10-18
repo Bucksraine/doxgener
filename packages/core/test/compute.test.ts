@@ -30,9 +30,12 @@ describe('computeFields', () => {
       client_signer_acting_nom: 'действующая',
       exec_signer_name_gen: 'Орлова Петра Николаевича',
       exec_signer_position_gen: 'Директора',
+      exec_signer_position_title: 'Директор',
+      client_signer_position_title: 'Генеральный директор',
       exec_signer_initials: 'П.Н. Орлов',
       exec_signer_acting: 'действующего',
       doc_amount_words: '150 000 (Сто пятьдесят тысяч) рублей 50 копеек',
+      doc_amount_rub: '150 000 (сто пятьдесят тысяч) рублей 50 копеек',
       doc_date_text: '«18» октября 2026 г.',
       base_contract_date_text: '«01» февраля 2025 г.',
     });

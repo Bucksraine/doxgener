@@ -50,7 +50,7 @@ describe('генерация документов F-11…F-16', () => {
     expect(text).toContain(`ДОГОВОР № ${YEAR}/1`);
     expect(text).toContain('в лице Генерального директора Иванова Ивана Ивановича, действующего на основании Устава');
     expect(text).toContain('в лице Генерального директора Орловой Елены Николаевны, действующей на основании Устава');
-    expect(text).toContain('150 000 (Сто пятьдесят тысяч) рублей 50 копеек');
+    expect(text).toContain('150 000 (сто пятьдесят тысяч) рублей 50 копеек');
     expect(text).toContain('«18» октября 2026 г.');
     expect(text).not.toMatch(/[{}]/);
 
@@ -129,7 +129,7 @@ describe('генерация документов F-11…F-16', () => {
     const data = client.data as Record<string, string>;
     expect(data.client_signer_name).toBe('Иванов Иван Иванович');
     expect(data.doc_amount).toBeUndefined();
-    expect(data.custom_tariff).toBeUndefined();
+    expect(data.custom_tax_system).toBeUndefined();
     expect((client.sources as Record<string, string>).client_kpp).toBe('dadata');
   });
 

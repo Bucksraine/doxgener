@@ -112,6 +112,8 @@ export type CreateTemplateInput = {
   clientType: TemplateClientType;
   newFields: Map<string, NewFieldInput>;
   fieldSettings?: unknown;
+  // Поля, которые по умолчанию не обязательны (если они есть в шаблоне).
+  optional?: string[];
 };
 
 // Разбор → проверки → файл в хранилище → шаблон, первая версия и поля фирмы одной транзакцией.
@@ -122,6 +124,7 @@ export async function createTemplate(input: CreateTemplateInput) {
   await assertTemplateSlotAvailable(organizationId);
 
   const base = defaultSettings(result, newFields);
+  for (const key of input.optional ?? []) if (base[key]) base[key] = { ...base[key], required: false };
   const fieldSettings = mergeSettings(base, input.fieldSettings, new Set(Object.keys(base)));
   const filePath = await saveFile(organizationId, 'templates', buffer, 'docx');
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountInWords, rublesInWords } from '../src/money';
+import { amountInWords, amountRubles, rublesInWords } from '../src/money';
 
 describe('rublesInWords — целые рубли прописью', () => {
   it.each([
@@ -26,6 +26,19 @@ describe('rublesInWords — целые рубли прописью', () => {
     [1000000000, 'Один миллиард рублей'],
   ])('%d → %s', (n, words) => {
     expect(rublesInWords(n)).toBe(words);
+  });
+});
+
+describe('amountRubles — формат абонентской платы', () => {
+  it('как в договорах ТОТ', () => {
+    expect(amountRubles(15000)).toBe('15 000 (пятнадцать тысяч) рублей');
+    expect(amountRubles('12 000')).toBe('12 000 (двенадцать тысяч) рублей');
+    expect(amountRubles(1000)).toBe('1 000 (одна тысяча) рублей');
+    expect(amountRubles(21)).toBe('21 (двадцать один) рубль');
+  });
+
+  it('копейки — только если они есть', () => {
+    expect(amountRubles(150000.5)).toBe('150 000 (сто пятьдесят тысяч) рублей 50 копеек');
   });
 });
 

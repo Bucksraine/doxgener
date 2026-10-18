@@ -5,9 +5,10 @@ import PizZip from 'pizzip';
 
 export type RenderValues = Record<string, string | boolean>;
 
-// Даты из формы приходят как YYYY-MM-DD — в документ идут как ДД.ММ.ГГГГ.
-function displayValue(key: string, value: string | boolean, dateKeys: Set<string>): string | boolean {
-  if (typeof value !== 'string' || !dateKeys.has(key)) return value;
+// Даты из формы приходят как YYYY-MM-DD — в документ идут как ДД.ММ.ГГГГ:
+// и даты словаря, и поля фирмы типа «дата».
+function displayValue(value: string | boolean): string | boolean {
+  if (typeof value !== 'string') return value;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   return m ? `${m[3]}.${m[2]}.${m[1]}` : value;
 }
@@ -15,13 +16,9 @@ function displayValue(key: string, value: string | boolean, dateKeys: Set<string
 export function renderDocx(
   template: Buffer,
   values: RenderValues,
-  options: { labels?: Record<string, string>; dateKeys?: string[]; markMissing?: boolean } = {},
+  options: { labels?: Record<string, string>; markMissing?: boolean } = {},
 ): Buffer {
-  const dateKeys = new Set([
-    ...(options.dateKeys ?? []),
-    ...['doc_date', 'base_contract_date', 'client_passport_date'],
-  ]);
-  const data = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, displayValue(k, v, dateKeys)]));
+  const data = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, displayValue(v)]));
 
   const doc = new Docxtemplater(new PizZip(template), {
     paragraphLoop: true,

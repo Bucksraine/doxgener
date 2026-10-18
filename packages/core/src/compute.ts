@@ -9,7 +9,7 @@ import {
   namedWord,
   surnameInitials,
 } from './decline';
-import { amountInWords } from './money';
+import { amountInWords, amountRubles } from './money';
 import type { ClientKind } from './validate';
 
 export type ComputeResult = {
@@ -43,6 +43,7 @@ function signer(prefix: 'client' | 'exec', name: string | undefined, position: s
   if (filled(position)) {
     if (!isKnownPosition(position)) out.warnings.push(`Должность «${position}» не из словаря — оставлена без склонения`);
     out.values[`${prefix}_signer_position_gen`] = declinePosition(position, 'genitive');
+    out.values[`${prefix}_signer_position_title`] = position.trim().charAt(0).toUpperCase() + position.trim().slice(1);
     if (prefix === 'client') {
       out.values.client_signer_position_dat = declinePosition(position, 'dative');
       out.values.client_signer_position_ins = declinePosition(position, 'instrumental');
@@ -60,6 +61,7 @@ export function computeFields(input: Record<string, string | undefined>, clientT
   if (filled(input.doc_amount)) {
     try {
       out.values.doc_amount_words = amountInWords(input.doc_amount);
+      out.values.doc_amount_rub = amountRubles(input.doc_amount);
     } catch {
       out.warnings.push('Сумма не распознана — сумма прописью не посчитана');
     }

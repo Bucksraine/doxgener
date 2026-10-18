@@ -77,6 +77,15 @@ export function parseAmount(amount: number | string): number {
 
 const groupThousands = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
+// Формат договоров на абонентскую плату: «15 000 (пятнадцать тысяч) рублей»; копейки — только если они есть.
+export function amountRubles(amount: number | string): string {
+  const total = parseAmount(amount);
+  const rubles = Math.floor(total / 100);
+  const kopecks = total % 100;
+  const base = `${groupThousands(rubles)} (${integerWords(rubles)}) ${plural(rubles, RUBLES)}`;
+  return kopecks ? `${base} ${String(kopecks).padStart(2, '0')} ${plural(kopecks, KOPECKS)}` : base;
+}
+
 export function amountInWords(amount: number | string): string {
   const total = parseAmount(amount);
   const rubles = Math.floor(total / 100);
