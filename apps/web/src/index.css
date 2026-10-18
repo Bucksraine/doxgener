@@ -1,38 +1,103 @@
 @import "@fontsource-variable/inter";
 @import "tailwindcss";
 
-/* Стиль «Гербовая бумага» (docs/BRAND.md): современный минимализм, чернильно-синий акцент.
-   Фирменные приёмы — гильош на входе, реквизиты по клеточкам, печать «Готово». */
-@theme {
+/* Тёмная тема — по атрибуту data-theme="dark" на <html> (переключатель в боковой панели). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Стиль «Гербовая бумага» (docs/BRAND.md). Все цвета — переменные: светлая и тёмная темы равноценны.
+   Оранжевого нет: внимание — чернильно-синий, ошибки — красный. */
+:root {
+  --canvas: #f4f6f9;
+  --card: #ffffff;
+  --ink: #13202e;
+  --muted: #5d6b7a;
+  --faint: #98a3ae;
+  --line: #e2e7ee;
+  --rule: rgb(43 76 126 / 0.055);
+  --ok: #2f7a4f;
+  --ok-bg: #edf7f1;
+  --danger: #c23b3b;
+  --danger-bg: #fdf1f1;
+  --brand-50: #eef2f8;
+  --brand-100: #dbe4f1;
+  --brand-200: #b9cae4;
+  --brand-300: #8fa9d1;
+  --brand-400: #5f82b7;
+  --brand-500: #3d639c;
+  --brand-600: #2b4c7e;
+  --brand-700: #223d66;
+  --brand-800: #1b3152;
+  --brand-900: #13233f;
+  --shadow: 19 35 63;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --canvas: #0d1520;
+  --card: #141f2e;
+  --ink: #e6ecf3;
+  --muted: #95a3b5;
+  --faint: #66768a;
+  --line: #233247;
+  --rule: rgb(143 176 230 / 0.045);
+  --ok: #6fcf97;
+  --ok-bg: #12291f;
+  --danger: #f07a7a;
+  --danger-bg: #2c1618;
+  /* В тёмной теме шкала смысловая: 600 — заливка кнопок, 700/800 — ссылки и текст на подложке. */
+  --brand-50: #16243a;
+  --brand-100: #1c2e4b;
+  --brand-200: #2b446d;
+  --brand-300: #3e5d92;
+  --brand-400: #5079b8;
+  --brand-500: #6390d6;
+  --brand-600: #4a78bd;
+  --brand-700: #a9c3ec;
+  --brand-800: #c6d6f1;
+  --brand-900: #e3ebf8;
+  --shadow: 0 0 0;
+  color-scheme: dark;
+}
+
+@theme inline {
   --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  --color-brand-50: #eef2f8;
-  --color-brand-100: #dbe4f1;
-  --color-brand-200: #b9cae4;
-  --color-brand-300: #8fa9d1;
-  --color-brand-400: #5f82b7;
-  --color-brand-500: #3d639c;
-  --color-brand-600: #2b4c7e;
-  --color-brand-700: #223d66;
-  --color-brand-800: #1b3152;
-  --color-brand-900: #13233f;
-
-  --color-ink: #13202e;
-  --color-muted: #5d6b7a;
-  --color-faint: #98a3ae;
-  --color-line: #e2e7ee;
-  --color-canvas: #f4f6f9;
-  --color-ok: #2f7a4f;
-  --color-seal: #2b4c7e;
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
 
   --animate-stamp: stamp 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  --animate-fill: fill-flash 1.2s ease-out;
 }
 
 @keyframes stamp {
   0% { opacity: 0; transform: scale(1.8) rotate(-4deg); }
   60% { opacity: 1; transform: scale(0.94) rotate(-12deg); }
   100% { opacity: 1; transform: scale(1) rotate(-12deg); }
+}
+
+/* Поле, заполненное быстрым вводом, на секунду подсвечивается */
+@keyframes fill-flash {
+  0% { box-shadow: 0 0 0 3px var(--brand-200); background-color: var(--brand-50); }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 html {
@@ -43,22 +108,46 @@ html {
 body {
   @apply bg-canvas text-ink;
   font-feature-settings: "cv11", "ss01", "tnum";
+  transition: background-color 0.25s ease;
 }
 
-/* Незаполненные поля в предпросмотре документа */
+/* Линовка рабочей области — как на бланке: фон не пустой, но и не отвлекает */
+.dx-ruled {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
+}
+
+/* Иконки меню оживают на секунду при наведении */
+.dx-nav:hover .dx-ico-plus { animation: dx-turn 0.8s ease; }
+.dx-nav:hover .dx-ico-registry .dx-sheet { animation: dx-flip 0.8s ease; }
+.dx-nav:hover .dx-ico-clients { animation: dx-hop 0.8s ease; }
+.dx-nav:hover .dx-ico-templates { animation: dx-tilt 0.8s ease; }
+.dx-nav:hover .dx-ico-settings { animation: dx-turn 1s ease; }
+.dx-nav svg, .dx-nav svg * { transform-box: fill-box; transform-origin: center; }
+@keyframes dx-turn { to { transform: rotate(180deg); } }
+@keyframes dx-flip { 50% { transform: translateY(-3px); opacity: 0.25; } }
+@keyframes dx-hop { 30% { transform: translateY(-3px); } 60% { transform: translateY(0); } }
+@keyframes dx-tilt { 30% { transform: rotate(-12deg); } 70% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .dx-nav:hover * { animation: none !important; }
+}
+
+/* Незаполненные поля в предпросмотре документа — чернильная подсветка, документ всегда белый */
 mark.dx-missing {
-  background: #fff3c4;
-  color: #8a5a00;
+  background: #e6edf8;
+  color: #2b4c7e;
   border-radius: 3px;
   padding: 0 2px;
 }
 
-/* docx-preview: страница документа на сером фоне */
+/* docx-preview: страница документа на фоне рабочей области */
 .dx-preview .docx-wrapper {
   background: transparent !important;
-  padding: 16px !important;
+  padding: 20px !important;
 }
 .dx-preview .docx-wrapper > section.docx {
-  box-shadow: 0 1px 3px rgb(16 24 40 / 0.08), 0 8px 24px rgb(16 24 40 / 0.06) !important;
-  margin-bottom: 16px !important;
+  box-shadow: 0 1px 2px rgb(var(--shadow) / 0.08), 0 16px 40px rgb(var(--shadow) / 0.12) !important;
+  margin-bottom: 20px !important;
+}
+[data-theme="dark"] .dx-preview .docx-wrapper > section.docx {
+  box-shadow: 0 0 0 1px #233247, 0 20px 50px rgb(0 0 0 / 0.55) !important;
 }

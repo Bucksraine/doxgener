@@ -99,11 +99,11 @@ export function CellsInput({
             return (
               <div
                 key={i}
-                className={`flex items-center justify-center rounded-md border bg-white font-mono tabular-nums transition ${
+                className={`flex items-center justify-center rounded-md border bg-card font-mono tabular-nums transition ${
                   small ? 'h-9 w-[22px] text-[15px]' : 'h-10 w-[26px] text-base'
                 } ${
                   invalid
-                    ? 'border-red-300'
+                    ? 'border-danger/30'
                     : active
                       ? 'border-brand-600 shadow-[0_0_0_3px] shadow-brand-100'
                       : value[i]

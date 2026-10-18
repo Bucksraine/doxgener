@@ -51,7 +51,7 @@ export function DocPreview({ blob, loading }: { blob: Blob | null; loading: bool
   }, [blob]);
 
   return (
-    <div ref={outer} className="relative h-full overflow-auto rounded-xl border border-line bg-[#eef1f4]">
+    <div ref={outer} className="relative h-full overflow-auto rounded-xl border border-line bg-canvas">
       {!blob && (
         <div className="flex h-full items-center justify-center p-8 text-center text-muted">
           Выберите шаблон — здесь появится документ
@@ -59,7 +59,7 @@ export function DocPreview({ blob, loading }: { blob: Blob | null; loading: bool
       )}
       <div ref={inner} className="dx-preview" style={{ zoom }} />
       {loading && (
-        <div className="absolute right-3 top-3 rounded-md bg-white/90 px-2 py-1 text-xs text-muted shadow-sm">Обновляем…</div>
+        <div className="absolute right-3 top-3 rounded-md bg-card/90 px-2 py-1 text-xs text-muted shadow-sm">Обновляем…</div>
       )}
     </div>
   );

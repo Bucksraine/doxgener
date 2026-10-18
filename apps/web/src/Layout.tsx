@@ -1,35 +1,48 @@
-import type { ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useAuth } from './auth';
-import { Logo } from './ui';
+import { useTheme } from './theme';
+import { Guilloche, Logo } from './ui';
 
 const ROLE_LABELS = { owner: 'Владелец', staff: 'Сотрудник', superadmin: 'Суперадмин' } as const;
 
-// Иконки — простые линии 20×20, чтобы не тянуть библиотеку.
-const icons: Record<string, ReactNode> = {
-  new: <path d="M10 4v12M4 10h12" />,
-  registry: <path d="M5 4h10v12H5zM8 8h4M8 11h4" />,
-  clients: <path d="M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-4 8a4 4 0 0 1 8 0M14 9a2.5 2.5 0 1 0 0-5M13 13a4 4 0 0 1 4 4" />,
-  templates: <path d="M6 3h6l3 3v11H6zM12 3v3h3" />,
-  settings: <path d="M10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-3h1M3 10h1M10 3v1M10 16v1M14.5 5.5l.7-.7M4.8 15.2l.7-.7M14.5 14.5l.7.7M4.8 4.8l.7.7" />,
-};
-
+// Иконки — линии 20×20; у каждой своя короткая анимация при наведении (index.css, .dx-nav).
 function Icon({ name }: { name: string }) {
-  return (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      {icons[name]}
-    </svg>
-  );
+  const common = { width: 20, height: 20, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  switch (name) {
+    case 'new':
+      return <svg {...common} className="dx-ico-plus"><path d="M10 4v12M4 10h12" /></svg>;
+    case 'registry':
+      return (
+        <svg {...common} className="dx-ico-registry">
+          <path d="M5 4h10v12H5z" />
+          <path className="dx-sheet" d="M8 8h4M8 11h4" />
+        </svg>
+      );
+    case 'clients':
+      return <svg {...common} className="dx-ico-clients"><path d="M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-4 8a4 4 0 0 1 8 0M14 9a2.5 2.5 0 1 0 0-5M13 13a4 4 0 0 1 4 4" /></svg>;
+    case 'templates':
+      return <svg {...common} className="dx-ico-templates"><path d="M6 3h6l3 3v11H6zM12 3v3h3" /></svg>;
+    case 'settings':
+      return (
+        <svg {...common} className="dx-ico-settings">
+          <circle cx="10" cy="10" r="2.6" />
+          <path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.4 1.4M13.6 13.6 15 15M5 15l1.4-1.4M13.6 6.4 15 5" />
+        </svg>
+      );
+    default:
+      return null;
+  }
 }
 
 export function Layout() {
   const { me, logout } = useAuth();
+  const { theme, toggle } = useTheme();
   const navigate = useNavigate();
   if (!me) return null;
 
   const item = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium transition ${
-      isActive ? 'bg-brand-50 text-brand-800' : 'text-muted hover:bg-canvas hover:text-ink'
+    `dx-nav flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium transition ${
+      isActive ? 'bg-brand-50 text-brand-700' : 'text-muted hover:bg-canvas hover:text-ink'
     }`;
 
   const nav = [
@@ -41,13 +54,47 @@ export function Layout() {
   ];
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-line bg-white px-3 py-4">
-        <div className="mb-7 px-2.5 pt-1">
+    <div className="flex min-h-screen flex-col md:flex-row">
+      {/* Телефон: шапка с логотипом и разделами в одну строку */}
+      <header className="sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur md:hidden">
+        <div className="flex items-center gap-3 px-4 pb-2 pt-3">
+          <Logo height={24} />
+          <button onClick={toggle} className="ml-auto rounded-md px-2 py-1 text-sm text-muted" aria-label="Сменить тему">
+            {theme === 'dark' ? 'Светлая' : 'Тёмная'}
+          </button>
+        </div>
+        {me.organization && (
+          <nav className="flex gap-1 overflow-x-auto px-3 pb-2">
+            {nav.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                end={n.end}
+                className={({ isActive }) =>
+                  `dx-nav flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium ${
+                    isActive ? 'bg-brand-50 text-brand-700' : 'text-muted'
+                  }`
+                }
+              >
+                <Icon name={n.icon} />
+                {n.label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
+      </header>
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-hidden border-r border-line bg-card px-3 py-4 md:flex">
+        {/* Розетка гильоша в углу панели — фирменный знак «гербовой бумаги», почти незаметный */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-80 overflow-hidden">
+          <div className="absolute -bottom-40 -left-40 h-96 w-[34rem] opacity-90 dark:opacity-70">
+            <Guilloche />
+          </div>
+        </div>
+        <div className="relative mb-7 px-2.5 pt-1">
           <Logo height={30} />
         </div>
         {me.organization && (
-          <nav className="flex flex-col gap-0.5">
+          <nav className="relative flex flex-col gap-0.5">
             {nav.map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end} className={item}>
                 <Icon name={n.icon} />
@@ -56,23 +103,42 @@ export function Layout() {
             ))}
           </nav>
         )}
-        <div className="mt-auto border-t border-line px-2 pt-4">
+        <div className="relative mt-auto border-t border-line px-2 pt-4">
           <div className="truncate text-sm font-medium">{me.organization?.name ?? 'Без организации'}</div>
           <div className="truncate text-sm text-muted">
             {me.user.name} · {ROLE_LABELS[me.user.role]}
           </div>
-          <button
-            onClick={async () => {
-              await logout();
-              navigate('/login');
-            }}
-            className="mt-2 text-sm text-brand-700 hover:underline"
-          >
-            Выйти
-          </button>
+          <div className="mt-2 flex items-center gap-3 text-sm">
+            <button
+              onClick={async () => {
+                await logout();
+                navigate('/login');
+              }}
+              className="text-brand-700 hover:underline"
+            >
+              Выйти
+            </button>
+            <button
+              onClick={toggle}
+              className="ml-auto flex items-center gap-1.5 rounded-md px-2 py-1 text-muted transition hover:bg-canvas hover:text-ink"
+              title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
+            >
+              {theme === 'dark' ? (
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                  <circle cx="10" cy="10" r="3.5" />
+                  <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+                  <path d="M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5Z" />
+                </svg>
+              )}
+              {theme === 'dark' ? 'Светлая' : 'Тёмная'}
+            </button>
+          </div>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-8 py-7">
+      <main className="dx-ruled min-w-0 flex-1 px-4 py-5 md:px-8 md:py-7">
         <Outlet />
       </main>
     </div>

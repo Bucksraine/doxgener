@@ -23,6 +23,7 @@ export function DocField({
   type,
   onChange,
   onBlur,
+  flash,
 }: {
   fieldKey: string;
   label: string;
@@ -35,6 +36,8 @@ export function DocField({
   type: string;
   onChange: (v: string) => void;
   onBlur?: () => void;
+  // Поле только что заполнено быстрым вводом — на секунду подсвечиваем.
+  flash?: boolean;
 }) {
   const spec = requisiteSpec(fieldKey, clientType);
   const status = spec ? requisiteStatus(fieldKey, value, clientType, values) : null;
@@ -42,10 +45,10 @@ export function DocField({
   const id = `f-${fieldKey}`;
 
   return (
-    <div className="mb-4" data-field={fieldKey}>
+    <div className={`mb-4 rounded-lg ${flash ? 'animate-fill' : ''}`} data-field={fieldKey}>
       <label htmlFor={id} className="mb-1.5 flex items-center gap-2 text-sm font-medium text-ink">
         {label}
-        {required && empty && <span className="text-xs font-normal text-amber-700">обязательно</span>}
+        {required && empty && <span className="text-xs font-normal text-faint">обязательно</span>}
         {!empty && source && (
           <span className="rounded-md bg-brand-50 px-1.5 py-0.5 text-[11px] font-medium text-brand-700">{SOURCE_LABEL[source]}</span>
         )}
@@ -57,16 +60,16 @@ export function DocField({
           id={id}
           type={type === 'date' ? 'date' : 'text'}
           inputMode={type === 'money' || type === 'number' ? 'decimal' : undefined}
-          className={`${inputClass} ${error ? 'border-red-400' : required && empty ? 'border-amber-300' : ''}`}
+          className={`${inputClass} ${error ? 'border-danger/60' : required && empty ? 'border-brand-200' : ''}`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
         />
       )}
       {error ? (
-        <div className="mt-1 text-sm text-red-600">{error}</div>
+        <div className="mt-1 text-sm text-danger">{error}</div>
       ) : status ? (
-        <div className={`mt-1.5 text-sm ${status.ok ? 'text-ok' : 'text-red-600'}`}>
+        <div className={`mt-1.5 text-sm ${status.ok ? 'text-ok' : 'text-danger'}`}>
           {status.ok ? '✓ ' : ''}
           {status.text}
         </div>

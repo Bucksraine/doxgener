@@ -104,27 +104,27 @@ export function TemplatePage() {
   return (
     <div className="max-w-4xl">
       <div className="mb-1 flex items-center gap-3">
-        <Link to="/templates" className="text-blue-700 hover:underline">
+        <Link to="/templates" className="text-brand-700 hover:underline">
           ← Шаблоны
         </Link>
         <h1 className="text-2xl font-semibold">{template.name}</h1>
-        {template.archived && <span className="rounded bg-slate-200 px-2 text-sm">в архиве</span>}
+        {template.archived && <span className="rounded bg-line px-2 text-sm">в архиве</span>}
       </div>
-      <p className="mb-4 text-slate-600">
+      <p className="mb-4 text-muted">
         {template.docKind} · клиент: {CLIENT_TYPE_LABELS[template.clientType]}
       </p>
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
 
-      <section className="mb-8 rounded-xl border border-slate-200 bg-white p-5">
+      <section className="mb-8 rounded-xl border border-line bg-card p-5">
         <h2 className="mb-3 text-lg font-semibold">Поля формы</h2>
         {groups.map((g) => (
           <div key={g} className="mb-4">
-            <h3 className="mb-2 text-sm font-medium text-slate-500">{g}</h3>
+            <h3 className="mb-2 text-sm font-medium text-muted">{g}</h3>
             {Object.entries(settings)
               .filter(([, s]) => s.group === g)
               .map(([key, s]) => (
                 <div key={key} className="mb-2 grid grid-cols-[1fr_140px] items-center gap-3 md:grid-cols-[180px_1fr_160px]">
-                  <code className="hidden text-sm text-slate-500 md:block">{key}</code>
+                  <code className="hidden text-sm text-muted md:block">{key}</code>
                   <input
                     className={inputClass}
                     value={s.label}
@@ -147,7 +147,7 @@ export function TemplatePage() {
         {canEdit && <Button onClick={saveSettings}>Сохранить настройки</Button>}
       </section>
 
-      <section className="mb-8 rounded-xl border border-slate-200 bg-white p-5">
+      <section className="mb-8 rounded-xl border border-line bg-card p-5">
         <h2 className="mb-3 text-lg font-semibold">Версии файла</h2>
         <ul className="mb-4 space-y-1">
           {versions.map((v) => (
@@ -156,9 +156,9 @@ export function TemplatePage() {
                 {new Date(v.uploadedAt).toLocaleString('ru-RU')} · {v.uploadedBy?.name ?? '—'}
               </span>
               {v.id === template.currentVersionId && (
-                <span className="rounded bg-blue-50 px-2 text-sm text-blue-800">текущая</span>
+                <span className="rounded bg-brand-50 px-2 text-sm text-brand-700">текущая</span>
               )}
-              <a href={`/api/templates/${id}/versions/${v.id}/file`} className="text-blue-700 hover:underline">
+              <a href={`/api/templates/${id}/versions/${v.id}/file`} className="text-brand-700 hover:underline">
                 скачать
               </a>
             </li>

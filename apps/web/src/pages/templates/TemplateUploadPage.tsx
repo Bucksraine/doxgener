@@ -59,17 +59,17 @@ export function TemplateUploadPage() {
   return (
     <form onSubmit={onSubmit} className="max-w-3xl">
       <div className="mb-4 flex items-center gap-3">
-        <Link to="/templates" className="text-blue-700 hover:underline">
+        <Link to="/templates" className="text-brand-700 hover:underline">
           ← Шаблоны
         </Link>
         <h1 className="text-2xl font-semibold">Новый шаблон</h1>
       </div>
       {error && <Alert>{error}</Alert>}
 
-      <label className="mb-6 block rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center">
-        <span className="mb-2 block text-slate-600">
+      <label className="mb-6 block rounded-xl border border-dashed border-line bg-card p-6 text-center">
+        <span className="mb-2 block text-muted">
           Файл Word (.docx) с переменными в фигурных скобках ·{' '}
-          <Link to="/templates/guide" className="text-blue-700 hover:underline">
+          <Link to="/templates/guide" className="text-brand-700 hover:underline">
             как разметить
           </Link>
         </span>

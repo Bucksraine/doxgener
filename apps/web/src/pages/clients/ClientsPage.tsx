@@ -27,7 +27,7 @@ export function ClientsPage() {
     <div>
       <div className="mb-4 flex items-center gap-3">
         <h1 className="text-2xl font-semibold">Клиенты</h1>
-        <Link to="/clients/new" className="ml-auto rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+        <Link to="/clients/new" className="ml-auto rounded-lg bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-500">
           Новый клиент
         </Link>
       </div>
@@ -46,9 +46,9 @@ export function ClientsPage() {
       </div>
       {error && <Alert>{error}</Alert>}
       {data && (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-hidden rounded-xl border border-line bg-card">
           <table className="w-full text-left">
-            <thead className="bg-slate-50 text-sm text-slate-500">
+            <thead className="bg-canvas text-sm text-muted">
               <tr>
                 <th className="px-4 py-2 font-medium">Название</th>
                 <th className="px-4 py-2 font-medium">ИНН</th>
@@ -57,9 +57,9 @@ export function ClientsPage() {
             </thead>
             <tbody>
               {data.clients.map((c) => (
-                <tr key={c.id} className="border-t border-slate-100 hover:bg-slate-50">
+                <tr key={c.id} className="border-t border-line hover:bg-canvas">
                   <td className="px-4 py-2">
-                    <Link to={`/clients/${c.id}`} className="text-blue-700 hover:underline">
+                    <Link to={`/clients/${c.id}`} className="text-brand-700 hover:underline">
                       {c.name}
                     </Link>
                   </td>
@@ -69,7 +69,7 @@ export function ClientsPage() {
               ))}
               {!data.clients.length && (
                 <tr>
-                  <td colSpan={3} className="px-4 py-6 text-center text-slate-500">
+                  <td colSpan={3} className="px-4 py-6 text-center text-muted">
                     Клиентов не найдено
                   </td>
                 </tr>
@@ -79,7 +79,7 @@ export function ClientsPage() {
         </div>
       )}
       {data && data.total > data.clients.length && (
-        <p className="mt-2 text-sm text-slate-500">Показаны первые {data.clients.length} из {data.total} — уточните поиск</p>
+        <p className="mt-2 text-sm text-muted">Показаны первые {data.clients.length} из {data.total} — уточните поиск</p>
       )}
     </div>
   );

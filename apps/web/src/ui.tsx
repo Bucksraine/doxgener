@@ -3,7 +3,7 @@ import logoDark from './assets/doxgener-logo-dark.svg';
 import logoLight from './assets/doxgener-logo.svg';
 
 export const inputClass =
-  'w-full rounded-lg border border-line bg-white px-3 py-2 text-[15px] text-ink placeholder:text-faint outline-none transition focus:border-brand-500 focus:ring-3 focus:ring-brand-100 disabled:bg-canvas disabled:text-muted';
+  'w-full rounded-lg border border-line bg-card px-3 py-2 text-[15px] text-ink placeholder:text-faint outline-none transition focus:border-brand-500 focus:ring-3 focus:ring-brand-100 disabled:bg-canvas disabled:text-muted';
 
 export function Field({
   label,
@@ -14,9 +14,9 @@ export function Field({
   return (
     <label className="mb-4 block">
       <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>
-      <input {...props} className={`${inputClass} ${error ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : ''}`} />
+      <input {...props} className={`${inputClass} ${error ? 'border-danger/60 focus:border-danger/60 focus:ring-danger/20' : ''}`} />
       {error ? (
-        <span className="mt-1 block text-sm text-red-600">{error}</span>
+        <span className="mt-1 block text-sm text-danger">{error}</span>
       ) : (
         hint && <span className="mt-1 block text-sm text-muted">{hint}</span>
       )}
@@ -31,10 +31,10 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; size?: 'sm' | 'md' | 'lg' }) {
   const styles = {
-    primary: 'bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800',
-    secondary: 'border border-line bg-white text-ink shadow-sm hover:bg-canvas',
+    primary: 'bg-brand-600 text-white shadow-sm hover:bg-brand-500 active:bg-brand-800',
+    secondary: 'border border-line bg-card text-ink shadow-sm hover:bg-canvas',
     ghost: 'text-brand-700 hover:bg-brand-50',
-    danger: 'border border-red-200 bg-white text-red-700 hover:bg-red-50',
+    danger: 'border border-danger/30 bg-card text-danger hover:bg-danger-bg',
   }[variant];
   const sizes = { sm: 'px-3 py-1.5 text-sm', md: 'px-4 py-2 text-[15px]', lg: 'px-5 py-2.5 text-base' }[size];
   return (
@@ -47,16 +47,16 @@ export function Button({
 
 export function Alert({ children, tone = 'error' }: { children: ReactNode; tone?: 'error' | 'info' | 'warning' | 'success' }) {
   const styles = {
-    error: 'border-red-200 bg-red-50 text-red-800',
+    error: 'border-danger/30 bg-danger-bg text-danger',
     info: 'border-brand-200 bg-brand-50 text-brand-800',
-    warning: 'border-amber-200 bg-amber-50 text-amber-900',
-    success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    warning: 'border-brand-200 bg-brand-50 text-brand-800',
+    success: 'border-ok/30 bg-ok-bg text-ok',
   }[tone];
   return <div className={`mb-4 rounded-lg border px-3.5 py-2.5 text-sm ${styles}`}>{children}</div>;
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl border border-line bg-white shadow-[0_1px_2px_rgb(16_24_40/0.04)] ${className}`}>{children}</div>;
+  return <div className={`rounded-xl border border-line bg-card shadow-[0_1px_2px_rgb(16_24_40/0.04)] ${className}`}>{children}</div>;
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
@@ -75,7 +75,7 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
   const styles = {
     neutral: 'bg-canvas text-muted',
     brand: 'bg-brand-50 text-brand-700',
-    amber: 'bg-amber-50 text-amber-800',
+    amber: 'bg-brand-50 text-brand-800',
   }[tone];
   return <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium ${styles}`}>{children}</span>;
 }
@@ -89,7 +89,7 @@ export function CenteredCard({ title, subtitle, children }: { title: string; sub
         <div className="mb-7 flex justify-center">
           <Logo height={46} />
         </div>
-        <div className="rounded-2xl border border-white/70 bg-white/85 p-8 shadow-[0_1px_2px_rgb(16_24_40/0.05),0_12px_40px_rgb(19_35_63/0.10)] backdrop-blur-xl">
+        <div className="rounded-2xl border border-line/60 bg-card/85 p-8 shadow-[0_1px_2px_rgb(16_24_40/0.05),0_12px_40px_rgb(19_35_63/0.10)] backdrop-blur-xl">
           <h1 className="mb-1 text-xl font-semibold tracking-tight">{title}</h1>
           {subtitle && <p className="mb-6 text-muted">{subtitle}</p>}
           {children}
@@ -100,8 +100,14 @@ export function CenteredCard({ title, subtitle, children }: { title: string; sub
 }
 
 // Логотип D1: файлы в docs/brand, буквы в кривых.
-export function Logo({ height = 28, dark = false }: { height?: number; dark?: boolean }) {
-  return <img src={dark ? logoDark : logoLight} alt="Doxgener" style={{ height }} className="block w-auto select-none" draggable={false} />;
+// Логотип D1 сам выбирает версию под текущую тему.
+export function Logo({ height = 28 }: { height?: number }) {
+  return (
+    <>
+      <img src={logoLight} alt="Doxgener" style={{ height }} className="block w-auto select-none dark:hidden" draggable={false} />
+      <img src={logoDark} alt="Doxgener" style={{ height }} className="hidden w-auto select-none dark:block" draggable={false} />
+    </>
+  );
 }
 
 // Гильош: розетки-спирографы и волнистые линии, как на гербовых бланках. Строится один раз.

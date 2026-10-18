@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Тема ставится до отрисовки, чтобы тёмная не «мигала» светлой при загрузке.
+      try { if (localStorage.getItem('dx-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+    </script>
     <title>Doxgener</title>
   </head>
   <body>

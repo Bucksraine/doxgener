@@ -13,6 +13,7 @@ export function ClientPicker({
   onDadata,
   onManual,
   onClear,
+  manualName,
 }: {
   selected: ClientHit | null;
   manual: boolean;
@@ -20,6 +21,8 @@ export function ClientPicker({
   onDadata: (inn: string) => void;
   onManual: () => void;
   onClear: () => void;
+  // Имя нового клиента, если оно уже известно (из быстрого ввода или DaData).
+  manualName?: string;
 }) {
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<ClientHit[]>([]);
@@ -37,11 +40,11 @@ export function ClientPicker({
 
   if (selected || manual) {
     return (
-      <div className="rounded-lg border border-line bg-white px-3 py-2.5">
+      <div className="rounded-lg border border-line bg-card px-3 py-2.5">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <div className="truncate font-medium">{selected ? selected.name : 'Новый клиент'}</div>
-            <div className="text-sm text-muted">{selected ? `ИНН ${selected.inn}` : 'заполняется вручную'}</div>
+            <div className="truncate font-medium">{selected ? selected.name : manualName || 'Новый клиент'}</div>
+            <div className="text-sm text-muted">{selected ? `ИНН ${selected.inn}` : manualName ? 'новый клиент — сохранится в базу' : 'заполняется вручную'}</div>
           </div>
           <button type="button" onClick={onClear} className="text-sm text-brand-700 hover:underline">
             Сменить
@@ -69,7 +72,7 @@ export function ClientPicker({
         onBlur={() => setTimeout(() => setOpen(false), 150)}
       />
       {open && (hits.length > 0 || innLike) && (
-        <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-line bg-white shadow-lg">
+        <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-line bg-card shadow-lg">
           {hits.map((c) => (
             <button
               type="button"
@@ -88,7 +91,7 @@ export function ClientPicker({
               type="button"
               disabled={!!innError}
               onMouseDown={() => !innError && onDadata(digits)}
-              className="block w-full border-t border-line px-3 py-2 text-left text-brand-700 hover:bg-brand-50 disabled:text-red-600"
+              className="block w-full border-t border-line px-3 py-2 text-left text-brand-700 hover:bg-brand-50 disabled:text-danger"
             >
               {innError ? innError : `Найти ${digits} в DaData`}
             </button>

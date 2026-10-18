@@ -142,7 +142,7 @@ export function ClientFormPage() {
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-3xl">
       <div className="mb-4 flex items-center gap-3">
-        <Link to="/clients" className="text-blue-700 hover:underline">
+        <Link to="/clients" className="text-brand-700 hover:underline">
           ← Клиенты
         </Link>
         <h1 className="text-2xl font-semibold">{isNew ? 'Новый клиент' : values.client_short_name || 'Клиент'}</h1>
@@ -165,7 +165,7 @@ export function ClientFormPage() {
             type="button"
             key={t}
             onClick={() => setType(t)}
-            className={`rounded-lg border px-4 py-1.5 ${type === t ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-300 bg-white'}`}
+            className={`rounded-lg border px-4 py-1.5 ${type === t ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-line bg-card'}`}
           >
             {t === 'ooo' ? 'ООО' : 'ИП'}
           </button>
@@ -173,7 +173,7 @@ export function ClientFormPage() {
       </div>
 
       {GROUPS.filter((g) => g !== 'ip' || type === 'ip').map((group) => (
-        <fieldset key={group} className="mb-6 rounded-xl border border-slate-200 bg-white p-5">
+        <fieldset key={group} className="mb-6 rounded-xl border border-line bg-card p-5">
           <legend className="px-1 font-medium">{GROUP_LABELS[group]}</legend>
           <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
             {fields
@@ -183,14 +183,14 @@ export function ClientFormPage() {
                   <span className="mb-1 flex items-center gap-2 text-sm font-medium">
                     {f.label}
                     {values[f.key] && sources[f.key] && (
-                      <span className="rounded bg-slate-100 px-1.5 text-xs font-normal text-slate-500">
+                      <span className="rounded bg-canvas px-1.5 text-xs font-normal text-muted">
                         {SOURCE_LABELS[sources[f.key]!]}
                       </span>
                     )}
                   </span>
                   <div className="flex gap-2">
                     <input
-                      className={`${inputClass} ${errors[f.key] ? 'border-red-400' : ''}`}
+                      className={`${inputClass} ${errors[f.key] ? 'border-danger/60' : ''}`}
                       value={values[f.key] ?? ''}
                       onChange={(e) => setField(f.key, e.target.value)}
                       onBlur={f.key === 'client_bik' ? onBikBlur : undefined}
@@ -201,7 +201,7 @@ export function ClientFormPage() {
                       </Button>
                     )}
                   </div>
-                  {errors[f.key] && <span className="mt-1 block text-sm text-red-600">{errors[f.key]}</span>}
+                  {errors[f.key] && <span className="mt-1 block text-sm text-danger">{errors[f.key]}</span>}
                 </label>
               ))}
           </div>
@@ -223,7 +223,7 @@ export function ClientFormPage() {
         <section>
           <h2 className="mb-2 text-lg font-semibold">Документы клиента</h2>
           {documents.length ? (
-            <ul className="list-inside list-disc text-slate-700">
+            <ul className="list-inside list-disc text-muted">
               {documents.map((d) => (
                 <li key={d.id}>
                   № {d.number} от {new Date(d.docDate).toLocaleDateString('ru-RU')} — {d.templateVersion.template.name}
@@ -231,7 +231,7 @@ export function ClientFormPage() {
               ))}
             </ul>
           ) : (
-            <p className="text-slate-500">Документов пока нет</p>
+            <p className="text-muted">Документов пока нет</p>
           )}
         </section>
       )}

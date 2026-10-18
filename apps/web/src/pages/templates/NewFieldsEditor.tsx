@@ -10,7 +10,7 @@ export function NewFieldsEditor({ fields, onChange }: { fields: NewFields; onCha
   const keys = Object.keys(fields);
   if (!keys.length) return null;
   return (
-    <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
+    <div className="mb-6 rounded-xl border border-brand-200 bg-brand-50 p-4">
       <h3 className="mb-3 font-medium">Новые переменные ({keys.length}) — задайте подписи</h3>
       {keys.map((key) => (
         <div key={key} className="mb-2 grid grid-cols-1 items-center gap-2 md:grid-cols-[180px_1fr_140px]">

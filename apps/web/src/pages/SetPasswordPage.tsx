@@ -55,7 +55,7 @@ export function SetPasswordPage({ kind }: { kind: 'invite' | 'password_reset' })
     return (
       <CenteredCard title={title}>
         <Alert>{loadError}</Alert>
-        <Link to="/login" className="text-blue-700 hover:underline">
+        <Link to="/login" className="text-brand-700 hover:underline">
           Ко входу
         </Link>
       </CenteredCard>
@@ -65,7 +65,7 @@ export function SetPasswordPage({ kind }: { kind: 'invite' | 'password_reset' })
     return (
       <CenteredCard title={title}>
         <Alert tone="info">Пароль изменён. Войдите с новым паролем.</Alert>
-        <Link to="/login" className="text-blue-700 hover:underline">
+        <Link to="/login" className="text-brand-700 hover:underline">
           Ко входу
         </Link>
       </CenteredCard>
