@@ -99,10 +99,23 @@ describe('шаблоны F-9/F-10', () => {
     const t = res.body.template;
     expect(t).toMatchObject({ organizationId: a.id, name: 'Договор ООО', docKind: 'Договор', clientType: 'ooo' });
     expect(t.currentVersionId).toBeTruthy();
-    // В форме — поля документа и клиента; вычисляемые и исполнитель — нет
+    // В форме — поля документа и клиента плюс исходные поля вычисляемых; вычисляемые и исполнитель — нет
     expect(Object.keys(t.fieldSettings).sort()).toEqual(
-      ['client_full_name', 'client_inn', 'client_kpp', 'client_ogrn', 'custom_tariff', 'doc_city', 'doc_number'].sort(),
+      [
+        'client_full_name',
+        'client_inn',
+        'client_kpp',
+        'client_ogrn',
+        'client_signer_name',
+        'client_signer_position',
+        'custom_tariff',
+        'doc_amount',
+        'doc_city',
+        'doc_date',
+        'doc_number',
+      ].sort(),
     );
+    expect(t.fieldSettings.client_signer_name).toMatchObject({ label: 'ФИО подписанта', group: 'Подписант' });
     expect(t.fieldSettings.client_inn).toEqual({ label: 'ИНН', required: true, group: 'Клиент' });
     expect(t.fieldSettings.custom_tariff).toMatchObject({ label: 'Тариф', group: 'Поля фирмы' });
     expect(await prisma.customField.findMany({ where: { organizationId: a.id } })).toMatchObject([

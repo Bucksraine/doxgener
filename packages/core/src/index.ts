@@ -1,5 +1,6 @@
 // Общий код фронта и бэка: словарь переменных, проверки реквизитов, склонение, суммы и даты.
 export * from './client';
+export * from './compute';
 export * from './date';
 export * from './decline';
 export * from './merge';

@@ -1,4 +1,4 @@
-import { getVariable } from '@doxgener/core';
+import { formFieldsFor, getVariable, GROUP_LABELS } from '@doxgener/core';
 import type { CustomFieldType, Prisma, TemplateClientType } from '@prisma/client';
 import { Router, type Request } from 'express';
 import multer from 'multer';
@@ -83,16 +83,20 @@ function assertSavable(result: InspectResult, newFields: Map<string, NewFieldInp
   }
 }
 
-// Поля формы — все переменные шаблона, кроме вычисляемых и реквизитов исполнителя.
-function isFormTag(key: string) {
-  const v = getVariable(key);
-  return !v || v.source === 'document' || v.source === 'client';
-}
-
+// Поля формы: переменные шаблона плюс исходные поля вычисляемых ({client_signer_name_gen} → ФИО подписанта).
+// Вычисляемые и реквизиты исполнителя в форму не попадают.
 function defaultSettings(result: InspectResult, newFields: Map<string, NewFieldInput>): Record<string, FieldSetting> {
+  const customLabels = new Map(result.known.filter((t) => t.source === 'custom').map((t) => [t.key, t.label]));
+  for (const [key, f] of newFields) customLabels.set(key, f.label);
+  const tags = [...result.known.map((t) => t.key), ...result.new.map((t) => t.key)];
+
   const settings: Record<string, FieldSetting> = {};
-  for (const t of result.known) if (isFormTag(t.key)) settings[t.key] = { label: t.label, required: true, group: t.group };
-  for (const t of result.new) settings[t.key] = { label: newFields.get(t.key)!.label, required: true, group: 'Поля фирмы' };
+  for (const key of formFieldsFor(tags)) {
+    const system = getVariable(key);
+    settings[key] = system
+      ? { label: system.label, required: true, group: GROUP_LABELS[system.group] }
+      : { label: customLabels.get(key) ?? key, required: true, group: 'Поля фирмы' };
+  }
   return settings;
 }
 
