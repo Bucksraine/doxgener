@@ -51,9 +51,8 @@ export function NewDocumentPage() {
   const [flash, setFlash] = useState<Set<string>>(new Set());
   const [questions, setQuestions] = useState<Question[]>([]);
   const [outcome, setOutcome] = useState<QuickOutcome>(null);
-  // Поле под мышью или под курсором ввода — его места подсвечиваются в договоре.
-  const [hoverKey, setHoverKey] = useState<string | null>(null);
-  const [focusKey, setFocusKey] = useState<string | null>(null);
+  // Поле, в которое кликнули, — его места подсвечиваются в договоре (до клика в другое поле).
+  const [activeKey, setActiveKey] = useState<string | null>(null);
   const undoRef = useRef<Snapshot | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
@@ -266,14 +265,8 @@ export function NewDocumentPage() {
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     window.setTimeout(() => (el?.querySelector('input') as HTMLInputElement | null)?.focus({ preventScroll: true }), 350);
   };
-  // Связь поля формы с договором: наведение и фокус.
-  const linkProps = (k: string) => ({
-    onMouseEnter: () => setHoverKey(k),
-    onMouseLeave: () => setHoverKey((h) => (h === k ? null : h)),
-    onFocusCapture: () => setFocusKey(k),
-    onBlurCapture: () => setFocusKey((f) => (f === k ? null : f)),
-  });
-  const activeKey = hoverKey ?? focusKey;
+  // Связь поля формы с договором: клик в поле (фокус) подсвечивает его места в документе.
+  const linkProps = (k: string) => ({ onFocusCapture: () => setActiveKey(k) });
 
   async function generate() {
     if (missing.length) return focusField(missing[0]!);
