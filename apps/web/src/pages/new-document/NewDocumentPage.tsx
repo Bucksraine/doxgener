@@ -7,7 +7,6 @@ import { downloadFile } from '../../download';
 import { Alert, Button, inputClass } from '../../ui';
 import { ClientPicker, type ClientHit } from './ClientPicker';
 import { DocPreview } from './DocPreview';
-import { GroupTabs } from './GroupTabs';
 import { QuickInput, type QuickOutcome } from './QuickInput';
 import { RecentDocuments } from './RecentDocuments';
 import { Stamp } from './Stamp';
@@ -46,13 +45,12 @@ export function NewDocumentPage() {
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<Blob | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
-  const [showPreviewMobile, setShowPreviewMobile] = useState(false);
+  const [mobileView, setMobileView] = useState<'form' | 'doc'>('form');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ id: string; number: string } | null>(null);
   const [flash, setFlash] = useState<Set<string>>(new Set());
   const [questions, setQuestions] = useState<Question[]>([]);
   const [outcome, setOutcome] = useState<QuickOutcome>(null);
-  const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const undoRef = useRef<Snapshot | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
@@ -232,7 +230,6 @@ export function NewDocumentPage() {
   const groups = GROUP_ORDER.map((g) => ({ g, keys: visible.filter((k) => settings[k]!.group === g) }))
     .concat([{ g: 'Прочее', keys: visible.filter((k) => !GROUP_ORDER.includes(settings[k]!.group)) }])
     .filter((x) => x.keys.length);
-  const groupStates = groups.map(({ g, keys: gk }) => ({ g, done: gk.filter((k) => values[k]?.trim()).length, total: gk.length }));
 
   const body = () => ({
     templateId: template!.id,
@@ -261,27 +258,11 @@ export function NewDocumentPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template, values, clientType]);
 
-  // Какая группа сейчас на экране — подсвечиваем её ярлык.
-  useEffect(() => {
-    const root = formRef.current;
-    if (!root || !template) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (top) setActiveGroup((top.target as HTMLElement).dataset.group ?? null);
-      },
-      { root: window.matchMedia('(min-width: 768px)').matches ? root : null, rootMargin: '-120px 0px -55% 0px' },
-    );
-    root.querySelectorAll('[data-group]').forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [template, clientType, groups.length]);
-
   const focusField = (key: string) => {
     const el = formRef.current?.querySelector(`[data-field="${key}"]`);
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     window.setTimeout(() => (el?.querySelector('input') as HTMLInputElement | null)?.focus({ preventScroll: true }), 350);
   };
-  const jumpToGroup = (g: string) => formRef.current?.querySelector(`[data-group="${g}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const focusByLabel = (label: string) => {
     const key = visible.find((k) => labelOf(k) === label) ?? visible.find((k) => getVariable(k)?.label === label);
     if (key) focusField(key);
@@ -321,9 +302,22 @@ export function NewDocumentPage() {
 
   return (
     <div className="-mx-4 -my-5 flex min-h-[calc(100dvh)] flex-col md:-mx-8 md:-my-7 md:h-screen">
+      {template && (
+        <div className="sticky top-[88px] z-20 flex gap-1 border-b border-line bg-canvas/90 px-4 py-2 backdrop-blur md:hidden">
+          {([['form', 'Форма'], ['doc', 'Документ']] as const).map(([v, label]) => (
+            <button
+              key={v}
+              onClick={() => setMobileView(v)}
+              className={`flex-1 rounded-lg py-1.5 text-sm font-medium transition ${mobileView === v ? 'bg-card text-ink shadow-sm ring-1 ring-line' : 'text-muted'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex min-h-0 flex-1 flex-col gap-6 px-4 pt-5 md:flex-row md:px-8 md:pt-6">
         {/* Слева: всё, что вводит человек */}
-        <div ref={formRef} className="@container min-w-0 flex-1 overflow-x-hidden pb-28 md:overflow-y-auto md:pb-6 md:pr-1">
+        <div ref={formRef} className={`@container min-w-0 flex-1 overflow-x-hidden pb-28 md:block md:overflow-y-auto md:pb-6 md:pr-1 ${template && mobileView === 'doc' ? 'hidden' : ''}`}>
           {!template ? (
             <div className="mx-auto max-w-3xl pt-2">
               <h1 className="text-[28px] font-semibold tracking-tight">Новый документ</h1>
@@ -390,10 +384,6 @@ export function NewDocumentPage() {
                 </div>
               )}
 
-              {/* Ярлыки групп — липкие, всегда под рукой */}
-              <div className="sticky top-0 z-10 -mx-1 mt-3 bg-canvas/85 px-1 py-2 backdrop-blur-md">
-                <GroupTabs groups={groupStates} active={activeGroup} onJump={jumpToGroup} done={required.length - missing.length} total={required.length} />
-              </div>
 
               {groups.map(({ g, keys: gk }) => (
                 <section key={g} data-group={g} className="mt-3 scroll-mt-16 rounded-2xl border border-line bg-card p-5 shadow-[0_1px_2px_rgb(var(--shadow)/0.04)]">
@@ -437,24 +427,13 @@ export function NewDocumentPage() {
                 </section>
               ))}
 
-              <button
-                onClick={() => setShowPreviewMobile((v) => !v)}
-                className="mt-4 w-full rounded-xl border border-line bg-card py-2.5 text-sm font-medium text-brand-700 xl:hidden"
-              >
-                {showPreviewMobile ? 'Скрыть документ' : 'Показать документ'}
-              </button>
-              {showPreviewMobile && (
-                <div className="relative mt-3 h-[70vh] xl:hidden">
-                  <DocPreview blob={preview} loading={previewLoading} onMissingClick={focusByLabel} />
-                </div>
-              )}
             </>
           )}
         </div>
 
-        {/* Справа: живой документ */}
+        {/* Справа: живой документ — всегда на виду, на телефоне по переключателю */}
         {template && (
-          <div className="relative hidden w-[42%] max-w-[620px] shrink-0 pb-6 xl:block">
+          <div className={`relative min-h-[70vh] w-full shrink-0 pb-24 md:block md:min-h-0 md:w-[46%] md:max-w-[640px] md:pb-6 ${mobileView === 'doc' ? 'block' : 'hidden'}`}>
             <DocPreview blob={preview} loading={previewLoading} onMissingClick={focusByLabel} />
             {done && (
               <div className="pointer-events-none absolute bottom-12 right-8">
@@ -483,16 +462,9 @@ export function NewDocumentPage() {
                 новый документ
               </button>
             </span>
-          ) : missing.length ? (
-            <button onClick={() => focusField(missing[0]!)} className="hidden truncate text-sm text-muted hover:text-ink md:inline">
-              Осталось {missing.length}: {missing.slice(0, 3).map(labelOf).join(', ')}
-              {missing.length > 3 ? '…' : ''}
-            </button>
           ) : warnings.length ? (
             <span className="hidden truncate text-sm text-muted md:inline">ⓘ {warnings.join(' · ')}</span>
-          ) : (
-            <span className="hidden text-sm text-ok md:inline">Всё заполнено — можно скачивать</span>
-          )}
+          ) : null}
           <Button className="ml-auto" size="lg" onClick={generate} disabled={busy}>
             {busy ? 'Собираем…' : 'Скачать DOCX'}
           </Button>

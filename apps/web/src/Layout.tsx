@@ -41,7 +41,7 @@ export function Layout() {
   if (!me) return null;
 
   const item = ({ isActive }: { isActive: boolean }) =>
-    `dx-nav flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium transition ${
+    `dx-nav flex items-center justify-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium transition xl:justify-start ${
       isActive ? 'bg-brand-50 text-brand-700' : 'text-muted hover:bg-canvas hover:text-ink'
     }`;
 
@@ -83,44 +83,54 @@ export function Layout() {
           </nav>
         )}
       </header>
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-hidden border-r border-line bg-card px-3 py-4 md:flex">
+      {/* Боковое меню: на средних экранах — только иконки (больше места документу), на широких — полностью */}
+      <aside className="sticky top-0 hidden h-screen w-16 shrink-0 flex-col overflow-hidden border-r border-line bg-card px-2 py-4 md:flex xl:w-60 xl:px-3">
         {/* Розетка гильоша в углу панели — фирменный знак «гербовой бумаги», почти незаметный */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-80 overflow-hidden">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-80 overflow-hidden xl:block">
           <div className="absolute -bottom-40 -left-40 h-96 w-[34rem] opacity-90 dark:opacity-70">
             <Guilloche />
           </div>
         </div>
-        <div className="relative mb-7 px-2.5 pt-1">
-          <Logo height={30} />
+        <div className="relative mb-7 flex justify-center pt-1 xl:justify-start xl:px-2.5">
+          <span className="hidden xl:block">
+            <Logo height={30} />
+          </span>
+          <img src="/favicon.svg" alt="Doxgener" className="size-9 xl:hidden" />
         </div>
         {me.organization && (
           <nav className="relative flex flex-col gap-0.5">
             {nav.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} className={item}>
+              <NavLink key={n.to} to={n.to} end={n.end} className={item} title={n.label}>
                 <Icon name={n.icon} />
-                {n.label}
+                <span className="hidden xl:inline">{n.label}</span>
               </NavLink>
             ))}
           </nav>
         )}
-        <div className="relative mt-auto border-t border-line px-2 pt-4">
-          <div className="truncate text-sm font-medium">{me.organization?.name ?? 'Без организации'}</div>
-          <div className="truncate text-sm text-muted">
-            {me.user.name} · {ROLE_LABELS[me.user.role]}
+        <div className="relative mt-auto border-t border-line pt-4 xl:px-2">
+          <div className="hidden xl:block">
+            <div className="truncate text-sm font-medium">{me.organization?.name ?? 'Без организации'}</div>
+            <div className="truncate text-sm text-muted">
+              {me.user.name} · {ROLE_LABELS[me.user.role]}
+            </div>
           </div>
-          <div className="mt-2 flex items-center gap-3 text-sm">
+          <div className="mt-2 flex flex-col items-center gap-1 text-sm xl:flex-row xl:gap-3">
             <button
               onClick={async () => {
                 await logout();
                 navigate('/login');
               }}
-              className="text-brand-700 hover:underline"
+              title="Выйти"
+              className="rounded-md px-2 py-1 text-brand-700 hover:bg-canvas xl:px-0 xl:hover:bg-transparent xl:hover:underline"
             >
-              Выйти
+              <span className="hidden xl:inline">Выйти</span>
+              <svg className="xl:hidden" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M8 4H5v12h3M12 6l4 4-4 4M16 10H8" />
+              </svg>
             </button>
             <button
               onClick={toggle}
-              className="ml-auto flex items-center gap-1.5 rounded-md px-2 py-1 text-muted transition hover:bg-canvas hover:text-ink"
+              className="flex items-center gap-1.5 rounded-md px-2 py-1 text-muted transition hover:bg-canvas hover:text-ink xl:ml-auto"
               title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
             >
               {theme === 'dark' ? (
@@ -133,7 +143,7 @@ export function Layout() {
                   <path d="M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5Z" />
                 </svg>
               )}
-              {theme === 'dark' ? 'Светлая' : 'Тёмная'}
+              <span className="hidden xl:inline">{theme === 'dark' ? 'Светлая' : 'Тёмная'}</span>
             </button>
           </div>
         </div>
