@@ -7,5 +7,6 @@ onlyBuiltDependencies:
   - "@prisma/engines"
   - "@tailwindcss/oxide"
   - argon2
+  - electron
   - esbuild
   - prisma

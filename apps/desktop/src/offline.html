@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:" />
+    <title>Doxgener — нет связи</title>
+    <style>
+      :root { --canvas: #f4f6f9; --card: #fff; --ink: #13202e; --muted: #5d6b7a; --line: #e2e7ee; --brand: #2b4c7e; }
+      @media (prefers-color-scheme: dark) { :root { --canvas: #0d1520; --card: #141f2e; --ink: #e6ecf3; --muted: #95a3b5; --line: #233247; --brand: #4a78bd; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--canvas); color: var(--ink); font-family: "Segoe UI", system-ui, sans-serif; }
+      .card { width: 380px; padding: 32px; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 40px rgb(19 35 63 / 0.08); }
+      h1 { margin: 16px 0 6px; font-size: 20px; font-weight: 600; }
+      p { margin: 0 0 22px; color: var(--muted); line-height: 1.5; }
+      button { padding: 10px 22px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font-size: 15px; font-weight: 500; cursor: pointer; }
+      button:hover { filter: brightness(1.08); }
+      .hint { margin-top: 14px; font-size: 13px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="15" fill="#13233f" />
+        <path d="M21 17l20 23M42 16L20 47c10 3 20 3 28 0" fill="none" stroke="#8fb0e6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <h1>Нет связи с сервером</h1>
+      <p>Проверьте интернет. Ваши документы и клиенты в сохранности — они хранятся на сервере.</p>
+      <button id="retry">Повторить</button>
+      <div class="hint" id="auto"></div>
+    </div>
+    <script>
+      const url = new URLSearchParams(location.search).get('url');
+      const retry = () => { if (url) location.href = url; };
+      document.getElementById('retry').addEventListener('click', retry);
+      // Пробуем переподключиться сами раз в 15 секунд и сразу, когда появился интернет.
+      let left = 15;
+      const auto = document.getElementById('auto');
+      setInterval(() => { left -= 1; if (left <= 0) retry(); auto.textContent = 'Повторим автоматически через ' + left + ' с'; }, 1000);
+      window.addEventListener('online', retry);
+    </script>
+  </body>
+</html>

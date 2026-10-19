@@ -1,0 +1,55 @@
+{
+  "name": "@doxgener/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Doxgener — программа для компьютера: окно продукта, данные в облаке",
+  "author": "Doxgener",
+  "main": "src/main.js",
+  "scripts": {
+    "dev": "electron .",
+    "icon": "node scripts/make-icon.js",
+    "config": "node scripts/write-config.js",
+    "dist:win": "node scripts/make-icon.js && node scripts/write-config.js && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "electron": "44.9.0",
+    "electron-builder": "26.15.3"
+  },
+  "build": {
+    "appId": "ru.doxgener.app",
+    "productName": "Doxgener",
+    "copyright": "© Doxgener",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "config.json",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png",
+      "artifactName": "Doxgener-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Doxgener",
+      "language": "1049",
+      "installerLanguages": [
+        "ru_RU"
+      ]
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.business",
+      "icon": "build/icon.png"
+    }
+  }
+}

@@ -9,3 +9,8 @@ storage/
 .pgdata/
 .DS_Store
 ~$*.docx
+
+# Программа для компьютера: сборка, иконка и адрес сервера генерируются
+apps/desktop/dist/
+apps/desktop/build/
+apps/desktop/config.json
