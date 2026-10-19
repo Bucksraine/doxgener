@@ -1,5 +1,5 @@
 import { getVariable, type QuickParseResult } from '@doxgener/core';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, errorText } from '../../api';
 import { DocField, type FieldSource } from '../../components/DocField';
 import { Alert, Button, Card } from '../../ui';
@@ -47,6 +47,8 @@ type Lookup = { available: boolean; found?: boolean; values?: Record<string, str
 
 export function RequisitesTab() {
   const [values, setValues] = useState<Record<string, string>>({});
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
   const [saved, setSaved] = useState<Record<string, string>>({});
   const [sources, setSources] = useState<Record<string, FieldSource>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -71,19 +73,18 @@ export function RequisitesTab() {
   };
 
   const fillEmpty = (found: Record<string, string>, source: FieldSource) => {
-    const filled: string[] = [];
-    setValues((x) => {
-      const next = { ...x };
-      for (const [ck, v] of Object.entries(found)) {
-        const k = FROM_CLIENT[ck];
-        if (k && v && !next[k]?.trim()) {
-          next[k] = v;
-          filled.push(k);
-        }
-      }
-      setSources((s) => ({ ...s, ...Object.fromEntries(filled.map((k) => [k, source])) }));
-      return next;
-    });
+    // Считаем сразу по актуальным значениям: внутри отложенного setValues список к показу итога ещё пуст.
+    const current = valuesRef.current;
+    const add: Record<string, string> = {};
+    for (const [ck, v] of Object.entries(found)) {
+      const k = FROM_CLIENT[ck];
+      if (k && v?.trim() && !current[k]?.trim()) add[k] = v;
+    }
+    const filled = Object.keys(add);
+    if (!filled.length) return filled;
+    valuesRef.current = { ...current, ...add };
+    setValues((x) => ({ ...x, ...add }));
+    setSources((s) => ({ ...s, ...Object.fromEntries(filled.map((k) => [k, source])) }));
     return filled;
   };
 

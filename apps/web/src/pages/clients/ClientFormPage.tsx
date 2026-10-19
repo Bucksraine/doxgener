@@ -1,5 +1,5 @@
 import { GROUP_LABELS, VARIABLES, validateClientData, validateInn, type QuickParseResult, type VariableGroup } from '@doxgener/core';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, ApiError, errorText } from '../../api';
 import { useAuth } from '../../auth';
@@ -86,6 +86,8 @@ export function ClientFormPage() {
   const { me } = useAuth();
   const [type, setType] = useState<'ooo' | 'ip'>('ooo');
   const [values, setValues] = useState<Record<string, string>>({});
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
   const [saved, setSaved] = useState<{ type: 'ooo' | 'ip'; values: Record<string, string> }>({ type: 'ooo', values: {} });
   const [sources, setSources] = useState<Record<string, FieldSource>>({});
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
@@ -124,19 +126,18 @@ export function ClientFormPage() {
     setMessage(null);
   };
 
+  // Список заполненного считаем сразу по актуальным значениям (ref), а не внутри отложенного setValues —
+  // иначе к моменту показа итога он ещё пуст и быстрый ввод пишет «Ничего нового».
   const fillEmpty = (found: Record<string, string>, source: FieldSource) => {
-    const filled: string[] = [];
-    setValues((x) => {
-      const next = { ...x };
-      for (const [k, v] of Object.entries(found)) {
-        if (FIELDS.some((f) => f.key === k) && v && !next[k]?.trim()) {
-          next[k] = v;
-          filled.push(k);
-        }
-      }
-      setSources((s) => ({ ...s, ...Object.fromEntries(filled.map((k) => [k, source])) }));
-      return next;
-    });
+    const current = valuesRef.current;
+    const add = Object.fromEntries(
+      Object.entries(found).filter(([k, v]) => FIELDS.some((f) => f.key === k) && v?.trim() && !current[k]?.trim()),
+    );
+    const filled = Object.keys(add);
+    if (!filled.length) return filled;
+    valuesRef.current = { ...current, ...add };
+    setValues((x) => ({ ...x, ...add }));
+    setSources((s) => ({ ...s, ...Object.fromEntries(filled.map((k) => [k, source])) }));
     return filled;
   };
 
