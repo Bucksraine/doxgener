@@ -53,6 +53,8 @@ describe('генерация документов F-11…F-16', () => {
     expect(text).toContain('150 000 (сто пятьдесят тысяч) рублей 50 копеек');
     expect(text).toContain('«18» октября 2026 г.');
     expect(text).not.toMatch(/[{}]/);
+    // В скачиваемом файле невидимых меток предпросмотра нет
+    expect(text).not.toMatch(/[-]/);
 
     expect((await staff.get('/api/documents/next-number')).body.number).toBe(`${YEAR}/2`);
   });
@@ -108,6 +110,9 @@ describe('генерация документов F-11…F-16', () => {
     expect(res.status).toBe(200);
     const text = docxText(res.body as Buffer);
     expect(text).toContain('[ФИО подписанта]');
+    // Метки полей для подсветки: ФИО подписанта в родительном падеже относится к полю client_signer_name
+    expect(text).toContain('client_signer_name');
+    expect(text).toContain('client_inn7701234560');
     expect(JSON.parse(decodeURIComponent(String(res.headers['x-doxgener-errors'])))).toHaveProperty('client_signer_name');
     expect(await prisma.document.count()).toBe(0);
     expect((await staff.get('/api/documents/next-number')).body.number).toBe(`${YEAR}/1`);

@@ -137,17 +137,24 @@ body {
   .dx-nav:hover * { animation: none !important; }
 }
 
-/* Незаполненные поля в предпросмотре документа — чернильная подсветка, документ всегда белый */
-mark.dx-missing {
+/* Значения полей в предпросмотре. Документ всегда белый, поэтому цвета фиксированные.
+   Незаполненное — чернильная подложка; активное поле формы — яркая подсветка с обводкой. */
+.dx-var {
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+.dx-var:hover {
+  background: #eef3fb;
+}
+.dx-var.dx-missing {
   background: #e6edf8;
   color: #2b4c7e;
-  border-radius: 3px;
   padding: 0 2px;
-  cursor: pointer;
-  transition: background 0.15s;
 }
-mark.dx-missing:hover {
-  background: #cfdcf1;
+.dx-var.dx-active {
+  background: #d4e3fb;
+  box-shadow: 0 0 0 2px #8fb0e6;
 }
 
 /* docx-preview: страница документа на фоне рабочей области */

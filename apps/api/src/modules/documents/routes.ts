@@ -61,7 +61,7 @@ documentsRouter.post('/documents/preview', async (req, res) => {
   const { template, version } = await loadTemplate(organizationId, input.templateId);
   const number = input.values.doc_number || (await suggestNumber(organizationId));
   const p = await prepare(organizationId, input, template, number);
-  const file = renderDocx(await loadFile(version.filePath), p.data, { labels: p.labels, markMissing: true });
+  const file = renderDocx(await loadFile(version.filePath), p.data, { labels: p.labels, markMissing: true, markFields: true });
 
   const duplicate = await duplicateNumberWarning(organizationId, number);
   const warnings = [...p.warnings, ...(duplicate ? [duplicate] : [])];

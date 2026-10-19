@@ -51,6 +51,9 @@ export function NewDocumentPage() {
   const [flash, setFlash] = useState<Set<string>>(new Set());
   const [questions, setQuestions] = useState<Question[]>([]);
   const [outcome, setOutcome] = useState<QuickOutcome>(null);
+  // Поле под мышью или под курсором ввода — его места подсвечиваются в договоре.
+  const [hoverKey, setHoverKey] = useState<string | null>(null);
+  const [focusKey, setFocusKey] = useState<string | null>(null);
   const undoRef = useRef<Snapshot | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
@@ -263,10 +266,14 @@ export function NewDocumentPage() {
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     window.setTimeout(() => (el?.querySelector('input') as HTMLInputElement | null)?.focus({ preventScroll: true }), 350);
   };
-  const focusByLabel = (label: string) => {
-    const key = visible.find((k) => labelOf(k) === label) ?? visible.find((k) => getVariable(k)?.label === label);
-    if (key) focusField(key);
-  };
+  // Связь поля формы с договором: наведение и фокус.
+  const linkProps = (k: string) => ({
+    onMouseEnter: () => setHoverKey(k),
+    onMouseLeave: () => setHoverKey((h) => (h === k ? null : h)),
+    onFocusCapture: () => setFocusKey(k),
+    onBlurCapture: () => setFocusKey((f) => (f === k ? null : f)),
+  });
+  const activeKey = hoverKey ?? focusKey;
 
   async function generate() {
     if (missing.length) return focusField(missing[0]!);
@@ -391,7 +398,7 @@ export function NewDocumentPage() {
                   <div className="grid grid-cols-1 gap-x-5 @xl:grid-cols-2">
                     {gk.map((k) =>
                       k === 'doc_number' ? (
-                        <div key={k} className="mb-4" data-field={k}>
+                        <div key={k} className="mb-4" data-field={k} {...linkProps(k)}>
                           <label className="mb-1.5 block text-sm font-medium" htmlFor="f-doc_number">
                             {settings[k]!.label}
                           </label>
@@ -405,7 +412,7 @@ export function NewDocumentPage() {
                           <div className="mt-1 text-xs text-faint">Пусто — номер присвоится по маске фирмы</div>
                         </div>
                       ) : (
-                        <div key={k} className={WIDE.has(k) || k.startsWith('custom_') ? '@xl:col-span-2' : ''}>
+                        <div key={k} className={WIDE.has(k) || k.startsWith('custom_') ? '@xl:col-span-2' : ''} {...linkProps(k)}>
                           <DocField
                             fieldKey={k}
                             label={settings[k]!.label}
@@ -434,7 +441,7 @@ export function NewDocumentPage() {
         {/* Справа: живой документ — всегда на виду, на телефоне по переключателю */}
         {template && (
           <div className={`relative min-h-[70vh] w-full shrink-0 pb-24 md:block md:min-h-0 md:w-[46%] md:max-w-[640px] md:pb-6 ${mobileView === 'doc' ? 'block' : 'hidden'}`}>
-            <DocPreview blob={preview} loading={previewLoading} onMissingClick={focusByLabel} />
+            <DocPreview blob={preview} loading={previewLoading} activeKey={activeKey} onFieldClick={focusField} />
             {done && (
               <div className="pointer-events-none absolute bottom-12 right-8">
                 <Stamp number={done.number} date={ruDate(values.doc_date ?? today())} />
