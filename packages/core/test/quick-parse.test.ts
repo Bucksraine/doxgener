@@ -113,6 +113,38 @@ describe('parseFreeText — быстрый ввод «вставьте что у
     });
   });
 
+  it('строки без подписей капслоком: город, ФИО без отчества, банк', () => {
+    const r = parseFreeText('МОСКВА\nШАРИПОВ ХУСЕЙН\nТ БАНК');
+    expect(r.values).toEqual({ doc_city: 'Москва', client_signer_name: 'Шарипов Хусейн', client_bank_name: 'АО «ТБанк»' });
+    expect(r.unparsed).toBeUndefined();
+  });
+
+  it('город с «г.», банк по-разному, имя впереди фамилии, должность отдельной строкой', () => {
+    const r = parseFreeText('г. Санкт-Петербург\nсбербанк\nДиректор\nХусейн Шарипов');
+    expect(r.values).toMatchObject({
+      doc_city: 'Санкт-Петербург',
+      client_bank_name: 'ПАО Сбербанк',
+      client_signer_position: 'Директор',
+      client_signer_name: 'Шарипов Хусейн',
+    });
+  });
+
+  it('ИП капслоком без отчества', () => {
+    const r = parseFreeText('ИП ШАРИПОВ ХУСЕЙН');
+    expect(r.values).toMatchObject({ client_signer_name: 'Шарипов Хусейн', client_short_name: 'ИП Шарипов Х.' });
+  });
+
+  it('ФИО с отчеством капслоком и должностью', () => {
+    const r = parseFreeText('ГЕНЕРАЛЬНЫЙ ДИРЕКТОР ИВАНОВ ИВАН ИВАНОВИЧ');
+    expect(r.values).toMatchObject({ client_signer_name: 'Иванов Иван Иванович', client_signer_position: 'Генеральный директор' });
+  });
+
+  it('непонятные строки возвращаются в unparsed, а не теряются молча', () => {
+    const r = parseFreeText('ИНН 7707083893\nкакая-то заметка про оплату');
+    expect(r.values.client_inn).toBe('7707083893');
+    expect(r.unparsed).toEqual(['какая-то заметка про оплату']);
+  });
+
   it('пустой текст — пустой результат', () => {
     expect(parseFreeText('   ')).toEqual({ values: {}, ambiguous: [], clientType: null });
   });

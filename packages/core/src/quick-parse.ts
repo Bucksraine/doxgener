@@ -1,14 +1,54 @@
 // Быстрый ввод «вставьте что угодно»: раскладывает свободный текст (карточку предприятия, подпись письма,
 // реквизиты из старого договора) по полям словаря. Без нейросетей: подписи полей, форматы и контрольные цифры.
 // Что не удаётся определить уверенно — возвращается в ambiguous, интерфейс спрашивает «это …?».
-import { initials, isKnownPosition } from './decline';
+import { isKnownPosition } from './decline';
 import { validateInn, validateOgrn, type ClientKind } from './validate';
 
 export type QuickParseResult = {
   values: Record<string, string>;
   ambiguous: { value: string; options: string[] }[];
   clientType: ClientKind | null;
+  /** Строки, в которых ничего не узнали, — интерфейс показывает их, чтобы было ясно, что пропущено. */
+  unparsed?: string[];
 };
+
+// Сокращения, которые капслоком пишутся всегда, — их не превращаем в «Ооо».
+const ABBR = new Set(['ООО', 'ОАО', 'ЗАО', 'ПАО', 'НАО', 'АО', 'ИП', 'ИНН', 'КПП', 'ОГРН', 'ОГРНИП', 'ЕГРИП', 'БИК', 'ОКПО', 'ОКВЭД', 'ВТБ', 'РФ', 'КБ', 'АКБ']);
+
+// «ШАРИПОВ ХУСЕЙН» → «Шарипов Хусейн». Длина строки не меняется — позиции совпадают с исходной.
+const titleCase = (s: string) => s.replace(/[А-ЯЁ]{2,}/g, (w) => (ABBR.has(w) ? w : w.charAt(0) + w.slice(1).toLowerCase()));
+
+const CITIES = [
+  'Москва', 'Санкт-Петербург', 'Новосибирск', 'Екатеринбург', 'Казань', 'Нижний Новгород', 'Челябинск', 'Самара', 'Омск',
+  'Ростов-на-Дону', 'Уфа', 'Красноярск', 'Воронеж', 'Пермь', 'Волгоград', 'Краснодар', 'Саратов', 'Тюмень', 'Тольятти',
+  'Ижевск', 'Барнаул', 'Ульяновск', 'Иркутск', 'Хабаровск', 'Ярославль', 'Владивосток', 'Махачкала', 'Томск', 'Оренбург',
+  'Кемерово', 'Новокузнецк', 'Рязань', 'Астрахань', 'Набережные Челны', 'Пенза', 'Липецк', 'Киров', 'Чебоксары', 'Тула',
+  'Калининград', 'Курск', 'Сочи', 'Ставрополь', 'Балашиха', 'Химки', 'Подольск', 'Мытищи', 'Королёв', 'Люберцы',
+  'Красногорск', 'Одинцово', 'Зеленоград', 'Грозный', 'Нальчик', 'Владикавказ', 'Севастополь', 'Симферополь', 'Тверь',
+  'Белгород', 'Брянск', 'Иваново', 'Владимир', 'Смоленск', 'Калуга', 'Архангельск', 'Мурманск', 'Сургут', 'Якутск',
+];
+const cityKey = (s: string) => s.toLowerCase().replace(/ё/g, 'е').replace(/[\s-]+/g, ' ').trim();
+const CITY_BY_KEY = new Map(CITIES.map((c) => [cityKey(c), c]));
+
+// Банки пишут как попало: «Т БАНК», «тинькофф», «сбер». Приводим к тому, как банк называется в договорах.
+const BANKS: [RegExp, string][] = [
+  [/^(т|тинькофф|тинькоф)(банк)?$/, 'АО «ТБанк»'],
+  [/^сбер(банк)?(россии)?$/, 'ПАО Сбербанк'],
+  [/^альфа(банк)?$/, 'АО «Альфа-Банк»'],
+  [/^(банк)?втб$/, 'Банк ВТБ (ПАО)'],
+  [/^(банк)?точка$/, 'ООО «Банк Точка»'],
+  [/^модуль(банк)?$/, 'АО КБ «Модульбанк»'],
+  [/^райффайзен(банк)?$/, 'АО «Райффайзенбанк»'],
+  [/^газпромбанк$/, 'АО «Газпромбанк»'],
+  [/^(фк)?открытие$/, 'ПАО Банк «ФК Открытие»'],
+  [/^совкомбанк$/, 'ПАО «Совкомбанк»'],
+  [/^(озон|ozon)банк$/, 'ООО «Озон Банк»'],
+];
+const bankKey = (s: string) =>
+  s.toLowerCase().replace(/ё/g, 'е').replace(/(^|\s)(пао|ао|ооо|акб|кб)(?=\s|$)/g, ' ').replace(/[\s«»"'()-]+/g, '');
+
+// Фамилия по окончанию — чтобы строку из двух слов без отчества уверенно считать ФИО.
+const SURNAME = /(ов|ев|ёв|ин|ын|ский|цкий|ской|ова|ева|ина|ына|ская|цкая|енко|ко|ук|юк|ян|янц|дзе|швили|ых|их|ец|ман|сон)$/i;
 
 const ORG_FORMS: Record<string, string> = {
   ООО: 'Общество с ограниченной ответственностью',
@@ -78,12 +118,23 @@ export function parseFreeText(input: string): QuickParseResult {
   const bank = /(?:(?<![А-Яа-яЁё])в\s+|(?<![А-Яа-яЁё])банк\s*[:—-]?\s*)((?:ПАО|АО|ООО|АКБ|КБ|ФИЛИАЛ)\s+[^\n;,]*?)(?=\s+БИК|\s+к\/с|[,;\n]|$)/i.exec(rest);
   if (bank && /банк/i.test(bank[1]!)) put('client_bank_name', take(bank, 1));
 
-  // ИП с ФИО.
-  const ip = take(/(?:(?<![А-Яа-яЁё])ИП|[Ии]ндивидуальный\s+предприниматель)\s+([А-ЯЁ][а-яё-]+\s+[А-ЯЁ][а-яё-]+\s+[А-ЯЁ][а-яё-]+)/.exec(rest), 1);
+  // Имена ищем по копии с нормальным регистром: «ШАРИПОВ ХУСЕЙН» тоже ФИО. Вырезаем то же место из исходника.
+  const takeTitled = (match: RegExpExecArray | null, group = 0) => {
+    if (!match) return null;
+    rest = rest.slice(0, match.index) + ' '.repeat(match[0].length) + rest.slice(match.index + match[0].length);
+    return match[group]!;
+  };
+
+  // ИП с ФИО (отчества может не быть).
+  const ip = takeTitled(
+    /(?:(?<![А-Яа-яЁё])ИП|[Ии]ндивидуальный\s+[Пп]редприниматель)\s+([А-ЯЁ][а-яё-]+\s+[А-ЯЁ][а-яё-]+(?:\s+[А-ЯЁ][а-яё-]+)?)(?![А-Яа-яЁё])/.exec(titleCase(rest)),
+    1,
+  );
   if (ip) {
+    const [last, ...names] = ip.split(/\s+/);
     put('client_signer_name', ip);
     put('client_signer_position', 'Индивидуальный предприниматель');
-    put('client_short_name', `ИП ${ip.split(/\s+/)[0]} ${initials(ip).split(' ')[0]}`);
+    put('client_short_name', `ИП ${last} ${names.map((n) => `${n[0]}.`).join('')}`);
     put('client_full_name', `Индивидуальный предприниматель ${ip}`);
   }
 
@@ -97,7 +148,7 @@ export function parseFreeText(input: string): QuickParseResult {
   }
 
   // Подписант: ФИО с отчеством и должность перед ним («ген. директор Иванов Иван Иванович»).
-  const fio = /([А-ЯЁ][а-яё-]+)\s+([А-ЯЁ][а-яё]+)\s+([А-ЯЁ][а-яё]+(?:вич|вна|ична|чна|ич))(?![а-яё])/.exec(rest);
+  const fio = /([А-ЯЁ][а-яё-]+)\s+([А-ЯЁ][а-яё]+)\s+([А-ЯЁ][а-яё]+(?:вич|вна|ична|чна|ич))(?![а-яё])/.exec(titleCase(rest));
   if (fio && !values.client_signer_name) {
     const before = rest.slice(0, fio.index).split('\n').pop() ?? '';
     const words = before
@@ -114,7 +165,7 @@ export function parseFreeText(input: string): QuickParseResult {
         break;
       }
     }
-    put('client_signer_name', take(fio));
+    put('client_signer_name', takeTitled(fio));
   }
 
   // Сумма: «сумма 15000», «абонентская плата 12 500,50», «15 000 ₽».
@@ -155,11 +206,63 @@ export function parseFreeText(input: string): QuickParseResult {
     else ambiguous.push({ value: k, options: ['client_kpp'] });
   }
 
+  // Строки без подписей: город, банк, должность, ФИО. Порядок и регистр любые («МОСКВА», «Т БАНК»).
+  const unparsed: string[] = [];
+  for (const raw of rest.split('\n')) {
+    const line = raw.replace(/^[\s,.;:—-]+|[\s,.;:—-]+$/g, '').replace(/\s+/g, ' ');
+    if (!/[А-Яа-яЁё]{2}/.test(line)) continue;
+    if (/\d/.test(line)) {
+      unparsed.push(line);
+      continue;
+    }
+    const titled = titleCase(line);
+
+    const cityMatch = /^(?:г\.?|город)\s*([А-ЯЁа-яё][А-Яа-яЁё -]+)$/i.exec(titled);
+    const city = CITY_BY_KEY.get(cityKey(cityMatch ? cityMatch[1]! : line)) ?? (cityMatch ? cap(cityMatch[1]!.trim()) : null);
+    if (city && !values.doc_city) {
+      put('doc_city', city);
+      continue;
+    }
+
+    const bk = bankKey(line);
+    const bank = BANKS.find(([re]) => re.test(bk))?.[1] ?? (/банк/i.test(line) ? titled : null);
+    if (bank && !values.client_bank_name) {
+      put('client_bank_name', bank);
+      continue;
+    }
+
+    // «Генеральный директор Шарипов Хусейн» / «Директор» / «Шарипов Хусейн».
+    const words = titled.split(' ');
+    let position = '';
+    for (let n = Math.min(4, words.length); n >= 1; n--) {
+      const phrase = words.slice(0, n).join(' ');
+      if (isKnownPosition(phrase)) {
+        position = cap(phrase.toLowerCase());
+        words.splice(0, n);
+        break;
+      }
+    }
+    const isName =
+      words.length >= 2 &&
+      words.length <= 4 &&
+      words.every((w) => /^[А-ЯЁ][а-яё]+(?:-[А-ЯЁ]?[а-яё]+)?$/.test(w) || /^(оглы|кызы|улы|уулу|гызы)$/i.test(w)) &&
+      (position !== '' || words.length === 3 || SURNAME.test(words[0]!) || SURNAME.test(words[1]!));
+    if (position && !values.client_signer_position) put('client_signer_position', position);
+    if (isName && !values.client_signer_name) {
+      // «Хусейн Шарипов» → фамилия вперёд, как в договорах.
+      const ordered = words.length === 2 && !SURNAME.test(words[0]!) && SURNAME.test(words[1]!) ? [words[1]!, words[0]!] : words;
+      put('client_signer_name', ordered.join(' '));
+      continue;
+    }
+    if (position && !words.length) continue;
+    unparsed.push(line);
+  }
+
   const clientType: ClientKind | null =
     ip || values.client_inn?.length === 12 || values.client_ogrn?.length === 15
       ? 'ip'
       : org || values.client_inn?.length === 10
         ? 'ooo'
         : null;
-  return { values, ambiguous, clientType };
+  return unparsed.length ? { values, ambiguous, clientType, unparsed } : { values, ambiguous, clientType };
 }

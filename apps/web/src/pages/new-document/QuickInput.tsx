@@ -58,7 +58,14 @@ export function QuickInput({
     el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
   }, [text, open]);
 
-  const run = (value = text) => value.trim() && onParsed(parseFreeText(value));
+  // Последний разбор — чтобы сказать, что не поняли и что уже было заполнено.
+  const [last, setLast] = useState<QuickParseResult | null>(null);
+  const run = (value = text) => {
+    if (!value.trim()) return;
+    const r = parseFreeText(value);
+    setLast(r);
+    onParsed(r);
+  };
 
   function toggleVoice() {
     if (!SpeechRecognition) return;
@@ -136,8 +143,13 @@ export function QuickInput({
           <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-8">
             {outcome ? (
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-sm">
-                <span className="font-medium text-ok">
-                  {outcome.labels.length ? `Распознано: ${outcome.labels.length}` : 'Ничего нового'}
+                {/* Пустые поля заполняются, заполненные не трогаем — поэтому вводить можно частями. */}
+                <span className={`font-medium ${outcome.labels.length ? 'text-ok' : 'text-muted'}`}>
+                  {outcome.labels.length
+                    ? `Заполнено: ${outcome.labels.length}`
+                    : last && Object.keys(last.values).length
+                      ? 'Эти поля уже заполнены'
+                      : 'Не узнал реквизиты'}
                 </span>
                 {outcome.labels.slice(0, 8).map((l) => (
                   <span key={l} className="rounded-md bg-brand-50 px-1.5 py-0.5 text-xs text-brand-700">
@@ -145,6 +157,12 @@ export function QuickInput({
                   </span>
                 ))}
                 {outcome.labels.length > 8 && <span className="text-xs text-muted">и ещё {outcome.labels.length - 8}</span>}
+                {last?.unparsed?.length ? (
+                  <span className="basis-full text-xs text-muted">
+                    Не понял: {last.unparsed.slice(0, 3).map((s) => `«${s.length > 40 ? `${s.slice(0, 40)}…` : s}»`).join(', ')}
+                    {last.unparsed.length > 3 && ` и ещё ${last.unparsed.length - 3}`} — введите это в поле вручную
+                  </span>
+                ) : null}
                 {outcome.labels.length > 0 && (
                   <button onClick={onUndo} className="ml-1 text-xs text-muted underline-offset-2 hover:text-ink hover:underline">
                     Отменить
