@@ -71,11 +71,12 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'brand' | 'amber' }) {
+export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'brand' | 'ok' | 'danger' }) {
   const styles = {
     neutral: 'bg-canvas text-muted',
     brand: 'bg-brand-50 text-brand-700',
-    amber: 'bg-brand-50 text-brand-800',
+    ok: 'bg-ok-bg text-ok',
+    danger: 'bg-danger-bg text-danger',
   }[tone];
   return <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium ${styles}`}>{children}</span>;
 }
