@@ -122,19 +122,24 @@ body {
   background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
 }
 
-/* Иконки меню оживают на секунду при наведении */
-.dx-nav:hover .dx-ico-plus { animation: dx-turn 0.8s ease; }
-.dx-nav:hover .dx-ico-registry .dx-sheet { animation: dx-flip 0.8s ease; }
-.dx-nav:hover .dx-ico-clients { animation: dx-hop 0.8s ease; }
-.dx-nav:hover .dx-ico-templates { animation: dx-tilt 0.8s ease; }
-.dx-nav:hover .dx-ico-settings { animation: dx-turn 1s ease; }
-.dx-nav svg, .dx-nav svg * { transform-box: fill-box; transform-origin: center; }
-@keyframes dx-turn { to { transform: rotate(180deg); } }
-@keyframes dx-flip { 50% { transform: translateY(-3px); opacity: 0.25; } }
-@keyframes dx-hop { 30% { transform: translateY(-3px); } 60% { transform: translateY(0); } }
-@keyframes dx-tilt { 30% { transform: rotate(-12deg); } 70% { transform: rotate(8deg); } }
+/* Иконки меню: пока курсор на пункте, иконка делает своё действие и держит его; уходит — возвращается.
+   У выбранного пункта крестик подписи стоит всегда. Пружинное замедление — лёгкий «отскок». */
+.dx-nav svg * {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1), stroke-dashoffset 0.4s ease;
+}
+.dx-nav .dx-sign { stroke-dasharray: 12; stroke-dashoffset: 12; }
+.dx-nav:hover .dx-sign, .dx-nav[aria-current='page'] .dx-sign { stroke-dashoffset: 0; }
+.dx-nav:hover .dx-back { transform: translate(1.5px, -1.5px) rotate(5deg); }
+.dx-nav:hover .dx-front { transform: translate(-1.5px, 0.5px) rotate(-5deg); }
+.dx-nav:hover .dx-second { transform: translateX(2.5px); }
+.dx-nav:hover .dx-brace-l { transform: translateX(-1.5px); }
+.dx-nav:hover .dx-brace-r { transform: translateX(1.5px); }
+.dx-nav:hover .dx-knob-a { transform: translateX(6px); }
+.dx-nav:hover .dx-knob-b { transform: translateX(-6px); }
 @media (prefers-reduced-motion: reduce) {
-  .dx-nav:hover * { animation: none !important; }
+  .dx-nav svg * { transition: none; }
 }
 
 /* Значения полей в предпросмотре. Документ всегда белый, поэтому цвета фиксированные.

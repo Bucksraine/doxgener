@@ -5,28 +5,53 @@ import { Guilloche, Logo } from './ui';
 
 const ROLE_LABELS = { owner: 'Владелец', staff: 'Сотрудник', superadmin: 'Суперадмин' } as const;
 
-// Иконки — линии 20×20; у каждой своя короткая анимация при наведении (index.css, .dx-nav).
+// Иконки — линии 20×20; у каждой своё короткое действие со смыслом при наведении (index.css, .dx-nav).
 function Icon({ name }: { name: string }) {
   const common = { width: 20, height: 20, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   switch (name) {
+    // Лист, на котором при наведении ставится крестик подписи — тот самый «x» из названия.
     case 'new':
-      return <svg {...common} className="dx-ico-plus"><path d="M10 4v12M4 10h12" /></svg>;
-    case 'registry':
       return (
-        <svg {...common} className="dx-ico-registry">
-          <path d="M5 4h10v12H5z" />
-          <path className="dx-sheet" d="M8 8h4M8 11h4" />
+        <svg {...common}>
+          <path d="M6 3h6l3 3v11H6z" />
+          <path className="dx-sign" d="M8.5 13.5l3-3M11.5 13.5l-3-3" />
         </svg>
       );
+    // Стопка выпущенных договоров — листы расходятся веером.
+    case 'registry':
+      return (
+        <svg {...common}>
+          <path className="dx-back" d="M7.5 3.5h8.5v11" />
+          <g className="dx-front">
+            <path d="M4 6h9.5v11H4z" />
+            <path d="M6.5 10h4.5M6.5 13h3" />
+          </g>
+        </svg>
+      );
+    // Клиент и рядом второй — база растёт.
     case 'clients':
-      return <svg {...common} className="dx-ico-clients"><path d="M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-4 8a4 4 0 0 1 8 0M14 9a2.5 2.5 0 1 0 0-5M13 13a4 4 0 0 1 4 4" /></svg>;
+      return (
+        <svg {...common}>
+          <circle cx="8" cy="7" r="2.6" />
+          <path d="M3.5 16a4.5 4.5 0 0 1 9 0" />
+          <path className="dx-second" d="M13 4.6a2.5 2.5 0 0 1 0 4.8M14 12a4 4 0 0 1 2.5 4" />
+        </svg>
+      );
+    // Фигурные скобки разметки шаблона — раздвигаются, как будто освобождают место под значение.
     case 'templates':
-      return <svg {...common} className="dx-ico-templates"><path d="M6 3h6l3 3v11H6zM12 3v3h3" /></svg>;
+      return (
+        <svg {...common}>
+          <path className="dx-brace-l" d="M7 4c-2 0-2 1-2 3s-1 3-2 3c1 0 2 1 2 3s0 3 2 3" />
+          <path className="dx-brace-r" d="M13 4c2 0 2 1 2 3s1 3 2 3c-1 0-2 1-2 3s0 3-2 3" />
+        </svg>
+      );
+    // Ползунки вместо шестерёнки — бегунки сдвигаются навстречу.
     case 'settings':
       return (
-        <svg {...common} className="dx-ico-settings">
-          <circle cx="10" cy="10" r="2.6" />
-          <path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.4 1.4M13.6 13.6 15 15M5 15l1.4-1.4M13.6 6.4 15 5" />
+        <svg {...common}>
+          <path d="M3 7h14M3 13h14" />
+          <circle className="dx-knob-a" cx="7" cy="7" r="2" fill="currentColor" />
+          <circle className="dx-knob-b" cx="13" cy="13" r="2" fill="currentColor" />
         </svg>
       );
     default:
