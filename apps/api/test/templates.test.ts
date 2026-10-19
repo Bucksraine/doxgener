@@ -161,6 +161,11 @@ describe('шаблоны F-9/F-10', () => {
     const staff = await loginAs('staff@a.test');
     const list = await staff.get('/api/templates');
     expect(list.body.templates).toHaveLength(1);
+    expect(list.body.templates[0]).toMatchObject({
+      fieldCount: Object.keys(created.body.template.fieldSettings).length,
+      documentCount: 0,
+    });
+    expect(list.body.templates[0].fieldSettings).toBeUndefined();
     const card = await staff.get(`/api/templates/${created.body.template.id}`);
     expect(card.body.versions).toHaveLength(1);
     expect(card.body.versions[0].uploadedBy.name).toBe('owner');

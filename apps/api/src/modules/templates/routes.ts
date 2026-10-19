@@ -99,12 +99,21 @@ templatesRouter.get('/templates', async (req, res) => {
       clientType: true,
       archived: true,
       createdAt: true,
+      fieldSettings: true,
       currentVersion: { select: { id: true, uploadedAt: true } },
+      versions: { select: { _count: { select: { documents: true } } } },
       _count: { select: { versions: true } },
     },
     orderBy: { name: 'asc' },
   });
-  res.json({ templates });
+  // Для карточек: сколько полей в форме и сколько документов выпущено по всем версиям.
+  res.json({
+    templates: templates.map(({ fieldSettings, versions, ...t }) => ({
+      ...t,
+      fieldCount: Object.keys((fieldSettings ?? {}) as object).length,
+      documentCount: versions.reduce((n, v) => n + v._count.documents, 0),
+    })),
+  });
 });
 
 templatesRouter.get('/templates/:id', async (req, res) => {

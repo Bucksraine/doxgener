@@ -74,6 +74,12 @@ export function NewDocumentPage() {
     if (r.template.clientType !== 'any') setClientType(r.template.clientType);
   }, []);
 
+  // Из экрана шаблонов: /?template=<id> — сразу открыть форму этого шаблона.
+  useEffect(() => {
+    const id = params.get('template');
+    if (id && !params.get('from')) chooseTemplate(id).catch((e) => setNotice({ tone: 'error', text: errorText(e) }));
+  }, [params, chooseTemplate]);
+
   // Перевыпуск из реестра: /?from=<id документа> — форма заполняется снимком того документа.
   useEffect(() => {
     const from = params.get('from');
