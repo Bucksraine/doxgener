@@ -1,27 +1,84 @@
-import { GROUP_LABELS, VARIABLES, validateClientData, validateInn, type VariableGroup } from '@doxgener/core';
-import { useEffect, useState, type FormEvent } from 'react';
+import { GROUP_LABELS, VARIABLES, validateClientData, validateInn, type QuickParseResult, type VariableGroup } from '@doxgener/core';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, ApiError, errorText } from '../../api';
 import { useAuth } from '../../auth';
-import { Alert, Button, inputClass } from '../../ui';
+import { requisiteSpec } from '../../components/CellsInput';
+import { DocField, type FieldSource } from '../../components/DocField';
+import { downloadFile } from '../../download';
+import { Alert, Badge, Button, Card } from '../../ui';
+import { QuickInput, type QuickOutcome } from '../new-document/QuickInput';
 
-type Source = 'manual' | 'dadata';
 type Client = {
   id: string;
   type: 'ooo' | 'ip';
   data: Record<string, string>;
-  sources: Record<string, Source>;
+  sources: Record<string, 'manual' | 'dadata'>;
+  createdAt: string;
+  updatedAt: string;
 };
 type Doc = { id: string; number: string; docDate: string; templateVersion: { template: { name: string } } };
 type Lookup =
   | { available: false; message: string }
   | { available: true; found: false }
   | { available: true; found: true; type?: 'ooo' | 'ip'; values: Record<string, string>; warning?: string | null };
+type Diff = { key: string; was: string; now: string; take: boolean };
 
 const GROUPS: VariableGroup[] = ['client', 'signer', 'bank', 'ip'];
-const SOURCE_LABELS: Record<Source, string> = { manual: 'вручную', dadata: 'DaData' };
+const FIELDS = VARIABLES.filter((v) => v.source === 'client' && v.key !== 'client_type');
+const WIDE = new Set(['client_full_name', 'client_legal_address', 'client_postal_address', 'client_registration_address', 'client_passport_issued_by', 'client_bank_name', 'client_account', 'client_corr_account']);
+const labelOf = (k: string) => VARIABLES.find((v) => v.key === k)?.label ?? k;
 
-// Создание (/clients/new) и карточка с правкой (/clients/:id).
+// «Обновить из DaData» (раздел 7 ТЗ, правило 3): было / стало по каждому полю, человек выбирает, что принять.
+function DadataDiff({ diffs, warning, onApply, onClose }: { diffs: Diff[]; warning?: string | null; onApply: (keys: Diff[]) => void; onClose: () => void }) {
+  const [rows, setRows] = useState(diffs);
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-2xl animate-[dx-rise_.2s_ease_both] rounded-2xl border border-line bg-card p-6 shadow-[0_24px_60px_rgb(var(--shadow)/0.25)]" onClick={(e) => e.stopPropagation()}>
+        <h2 className="text-lg font-semibold">Обновить из DaData</h2>
+        <p className="mb-4 mt-1 text-sm text-muted">
+          {rows.length ? 'Отметьте, что принять. Ручные правки без отметки не изменятся.' : 'Данные в карточке совпадают с DaData — обновлять нечего.'}
+        </p>
+        {warning && <Alert tone="error">{warning}</Alert>}
+        {rows.length > 0 && (
+          <div className="max-h-[50vh] divide-y divide-line overflow-y-auto rounded-xl border border-line">
+            {rows.map((r, i) => (
+              <label key={r.key} className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-canvas">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-4 accent-[var(--brand-600)]"
+                  checked={r.take}
+                  onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, take: e.target.checked } : x)))}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium">{labelOf(r.key)}</div>
+                  <div className="mt-0.5 grid gap-x-4 text-sm md:grid-cols-2">
+                    <div className="truncate text-muted">
+                      было: <span className={r.was ? 'line-through decoration-faint' : ''}>{r.was || '— пусто —'}</span>
+                    </div>
+                    <div className="truncate text-ink">стало: {r.now}</div>
+                  </div>
+                </div>
+              </label>
+            ))}
+          </div>
+        )}
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            {rows.length ? 'Отмена' : 'Закрыть'}
+          </Button>
+          {rows.length > 0 && (
+            <Button onClick={() => onApply(rows.filter((r) => r.take))} disabled={!rows.some((r) => r.take)}>
+              Принять отмеченное
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Карточка клиента (F-5): все поля с источниками, история документов. Создание — /clients/new.
 export function ClientFormPage() {
   const { id } = useParams();
   const isNew = !id;
@@ -29,123 +86,174 @@ export function ClientFormPage() {
   const { me } = useAuth();
   const [type, setType] = useState<'ooo' | 'ip'>('ooo');
   const [values, setValues] = useState<Record<string, string>>({});
-  const [sources, setSources] = useState<Record<string, Source>>({});
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState<{ tone: 'error' | 'info' | 'warning'; text: string } | null>(null);
+  const [saved, setSaved] = useState<{ type: 'ooo' | 'ip'; values: Record<string, string> }>({ type: 'ooo', values: {} });
+  const [sources, setSources] = useState<Record<string, FieldSource>>({});
+  const [accepted, setAccepted] = useState<Set<string>>(new Set());
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState<{ tone: 'error' | 'info' | 'success'; text: string } | null>(null);
   const [duplicateId, setDuplicateId] = useState<string | null>(null);
   const [documents, setDocuments] = useState<Doc[]>([]);
+  const [meta, setMeta] = useState<{ createdAt: string; updatedAt: string } | null>(null);
+  const [diff, setDiff] = useState<{ rows: Diff[]; warning?: string | null } | null>(null);
+  const [outcome, setOutcome] = useState<QuickOutcome>(null);
+  const [undo, setUndo] = useState<Record<string, string> | null>(null);
   const [busy, setBusy] = useState(false);
+
+  function apply(client: Client) {
+    setType(client.type);
+    setValues(client.data);
+    setSaved({ type: client.type, values: client.data });
+    setSources(client.sources);
+    setAccepted(new Set());
+    setMeta({ createdAt: client.createdAt, updatedAt: client.updatedAt });
+  }
 
   useEffect(() => {
     if (isNew) return;
     api<{ client: Client; documents: Doc[] }>(`/clients/${id}`)
       .then(({ client, documents }) => {
-        setType(client.type);
-        setValues(client.data);
-        setSources(client.sources);
+        apply(client);
         setDocuments(documents);
       })
       .catch((e) => setMessage({ tone: 'error', text: errorText(e) }));
   }, [id, isNew]);
 
-  const setField = (key: string, value: string) => {
-    setValues((v) => ({ ...v, [key]: value }));
-    setSources((s) => ({ ...s, [key]: 'manual' }));
+  const set = (k: string, v: string, source: FieldSource = 'manual') => {
+    setValues((x) => ({ ...x, [k]: v }));
+    setSources((s) => ({ ...s, [k]: source }));
+    setMessage(null);
   };
 
-  // Значения из DaData заполняют только пустые поля — ручной ввод главнее.
-  const applyLookup = (found: Record<string, string>) => {
-    setValues((v) => {
-      const next = { ...v };
-      const nextSources: Record<string, Source> = {};
-      for (const [k, val] of Object.entries(found)) {
-        if (!next[k]?.trim()) {
-          next[k] = val;
-          nextSources[k] = 'dadata';
+  const fillEmpty = (found: Record<string, string>, source: FieldSource) => {
+    const filled: string[] = [];
+    setValues((x) => {
+      const next = { ...x };
+      for (const [k, v] of Object.entries(found)) {
+        if (FIELDS.some((f) => f.key === k) && v && !next[k]?.trim()) {
+          next[k] = v;
+          filled.push(k);
         }
       }
-      setSources((s) => ({ ...s, ...nextSources }));
+      setSources((s) => ({ ...s, ...Object.fromEntries(filled.map((k) => [k, source])) }));
       return next;
     });
+    return filled;
   };
 
-  async function findByInn() {
+  // Дубль ИНН видно сразу, ещё до сохранения (F-6).
+  async function checkDuplicate(inn: string) {
+    if (validateInn(inn)) return;
+    const r = await api<{ clients: { id: string; name: string }[] }>(`/clients?inn=${inn}`).catch(() => null);
+    const other = r?.clients.find((c) => c.id !== id);
+    setDuplicateId(other?.id ?? null);
+    if (other) setMessage({ tone: 'info', text: `Клиент с этим ИНН уже есть: ${other.name}` });
+  }
+
+  async function lookupInn(inn: string) {
+    const res = await api<Lookup>(`/lookup/inn/${inn}`).catch(() => null);
+    if (res?.available && res.found) {
+      if (res.type && isNew) setType(res.type);
+      fillEmpty(res.values, 'dadata');
+    }
+  }
+
+  function applyQuick(r: QuickParseResult) {
+    setUndo(values);
+    if (r.clientType && isNew) setType(r.clientType);
+    const filled = fillEmpty(r.values, 'quick');
+    setOutcome({ labels: filled.map(labelOf), asked: 0 });
+    if (r.values.client_inn && !values.client_inn) {
+      void checkDuplicate(r.values.client_inn);
+      void lookupInn(r.values.client_inn);
+    }
+  }
+
+  async function openDadataDiff() {
     const inn = values.client_inn?.trim() ?? '';
-    const err = validateInn(inn);
-    if (err) return setErrors((e) => ({ ...e, client_inn: err }));
-    setMessage(null);
-    setDuplicateId(null);
-    const existing = await api<{ clients: { id: string; name: string }[] }>(`/clients?inn=${inn}`);
-    if (existing.clients[0] && existing.clients[0].id !== id) {
-      setDuplicateId(existing.clients[0].id);
-      return setMessage({ tone: 'warning', text: `Клиент с этим ИНН уже есть: ${existing.clients[0].name}` });
-    }
-    const res = await api<Lookup>(`/lookup/inn/${inn}`);
+    const res = await api<Lookup>(`/lookup/inn/${inn}`).catch((e) => ({ available: false as const, message: errorText(e) }));
     if (!res.available) return setMessage({ tone: 'info', text: res.message });
-    if (!res.found) return setMessage({ tone: 'info', text: 'В DaData не найдено — заполните вручную' });
-    if (res.type) setType(res.type);
-    applyLookup(res.values);
-    if (res.warning) setMessage({ tone: 'warning', text: res.warning });
+    if (!res.found) return setMessage({ tone: 'info', text: 'В DaData этот ИНН не найден' });
+    const rows = Object.entries(res.values)
+      .filter(([k, v]) => FIELDS.some((f) => f.key === k) && v.trim() !== (values[k] ?? '').trim())
+      // Пустое в карточке — отмечаем сразу; поверх существующего — только по решению человека.
+      .map(([k, v]) => ({ key: k, was: values[k] ?? '', now: v, take: !values[k]?.trim() }));
+    setDiff({ rows, warning: res.warning });
   }
 
-  async function onBikBlur() {
-    const bik = values.client_bik?.trim() ?? '';
-    if (!/^\d{9}$/.test(bik)) return;
-    try {
-      const res = await api<Lookup>(`/lookup/bik/${bik}`);
-      if (res.available && res.found) applyLookup(res.values);
-    } catch {
-      // Банк не подтянулся — поля заполнят руками.
-    }
-  }
+  const errors = useMemo(() => {
+    const e: Record<string, string> = {};
+    for (const [k, msg] of Object.entries(validateClientData(type, values))) if (values[k]?.trim()) e[k] = msg;
+    return { ...e, ...serverErrors };
+  }, [values, type, serverErrors]);
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  const dirty = isNew ? Object.values(values).some((v) => v.trim()) : type !== saved.type || JSON.stringify(values) !== JSON.stringify(saved.values);
+  const name = values.client_short_name || values.client_full_name || '';
+
+  async function save() {
     setMessage(null);
+    setServerErrors({});
     setDuplicateId(null);
     const found = validateClientData(type, values);
-    setErrors(found);
-    if (Object.keys(found).length) return;
+    if (Object.keys(found).length) {
+      setServerErrors(found);
+      document.querySelector(`[data-field="${Object.keys(found)[0]}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const sendSources = Object.fromEntries(Object.entries(sources).map(([k, s]) => [k, s === 'quick' || s === 'client_db' ? 'manual' : s]));
     setBusy(true);
     try {
       if (isNew) {
-        const { client } = await api<{ client: Client }>('/clients', { body: { type, data: values, sources } });
+        const data = Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim()));
+        const { client } = await api<{ client: Client }>('/clients', { body: { type, data, sources: sendSources } });
         navigate(`/clients/${client.id}`, { replace: true });
       } else {
         // Очищенное поле отправляем как null — иначе пустая строка не перекроет сохранённое значение.
         const data = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim() ? v : null]));
         const { client } = await api<{ client: Client }>(`/clients/${id}`, {
           method: 'PATCH',
-          body: { type, data, sources, acceptDadata: Object.keys(sources).filter((k) => sources[k] === 'dadata') },
+          body: { type, data, sources: sendSources, acceptDadata: [...accepted] },
         });
-        setValues(client.data);
-        setSources(client.sources);
-        setMessage({ tone: 'info', text: 'Сохранено' });
+        apply(client);
+        setMessage({ tone: 'success', text: 'Сохранено' });
       }
     } catch (err) {
       if (err instanceof ApiError && err.code === 'duplicate_inn') setDuplicateId(String(err.body.existingClientId));
-      if (err instanceof ApiError && err.body.fields) setErrors(err.body.fields as Record<string, string>);
+      if (err instanceof ApiError && err.body.fields) setServerErrors(err.body.fields as Record<string, string>);
       setMessage({ tone: 'error', text: errorText(err) });
     } finally {
       setBusy(false);
     }
   }
 
-  async function onDelete() {
-    if (!confirm('Удалить клиента? Документы останутся в реестре.')) return;
+  async function remove() {
+    if (!confirm(`Удалить клиента «${name}»? Документы останутся в реестре.`)) return;
     await api(`/clients/${id}`, { method: 'DELETE' });
     navigate('/clients');
   }
 
-  const fields = VARIABLES.filter((v) => v.source === 'client' && v.key !== 'client_type');
-
   return (
-    <form onSubmit={onSubmit} noValidate className="max-w-3xl">
-      <div className="mb-4 flex items-center gap-3">
-        <Link to="/clients" className="text-brand-700 hover:underline">
-          ← Клиенты
-        </Link>
-        <h1 className="text-2xl font-semibold">{isNew ? 'Новый клиент' : values.client_short_name || 'Клиент'}</h1>
+    <div className="mx-auto max-w-6xl pb-24">
+      <Link to="/clients" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 5l-5 5 5 5" />
+        </svg>
+        Клиенты
+      </Link>
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <h1 className="text-[26px] font-semibold tracking-tight">{isNew ? 'Новый клиент' : name || 'Клиент'}</h1>
+        {!isNew && <Badge tone={type === 'ip' ? 'neutral' : 'brand'}>{type === 'ip' ? 'ИП' : 'ООО'}</Badge>}
+        <div className="ml-auto flex gap-2">
+          {!isNew && !validateInn(values.client_inn ?? '') && (
+            <Button variant="secondary" onClick={() => void openDadataDiff()}>
+              Обновить из DaData
+            </Button>
+          )}
+          {!isNew && me?.user.role !== 'staff' && (
+            <Button variant="danger" onClick={remove}>
+              Удалить
+            </Button>
+          )}
+        </div>
       </div>
 
       {message && (
@@ -159,82 +267,127 @@ export function ClientFormPage() {
         </Alert>
       )}
 
-      <div className="mb-4 flex gap-2">
-        {(['ooo', 'ip'] as const).map((t) => (
-          <button
-            type="button"
-            key={t}
-            onClick={() => setType(t)}
-            className={`rounded-lg border px-4 py-1.5 ${type === t ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-line bg-card'}`}
-          >
-            {t === 'ooo' ? 'ООО' : 'ИП'}
-          </button>
-        ))}
-      </div>
-
-      {GROUPS.filter((g) => g !== 'ip' || type === 'ip').map((group) => (
-        <fieldset key={group} className="mb-6 rounded-xl border border-line bg-card p-5">
-          <legend className="px-1 font-medium">{GROUP_LABELS[group]}</legend>
-          <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
-            {fields
-              .filter((f) => f.group === group && !(type === 'ip' && f.key === 'client_kpp'))
-              .map((f) => (
-                <label key={f.key} className="mb-3 block">
-                  <span className="mb-1 flex items-center gap-2 text-sm font-medium">
-                    {f.label}
-                    {values[f.key] && sources[f.key] && (
-                      <span className="rounded bg-canvas px-1.5 text-xs font-normal text-muted">
-                        {SOURCE_LABELS[sources[f.key]!]}
-                      </span>
-                    )}
-                  </span>
-                  <div className="flex gap-2">
-                    <input
-                      className={`${inputClass} ${errors[f.key] ? 'border-danger/60' : ''}`}
-                      value={values[f.key] ?? ''}
-                      onChange={(e) => setField(f.key, e.target.value)}
-                      onBlur={f.key === 'client_bik' ? onBikBlur : undefined}
-                    />
-                    {f.key === 'client_inn' && (
-                      <Button type="button" variant="secondary" onClick={() => findByInn().catch((e) => setMessage({ tone: 'error', text: errorText(e) }))}>
-                        DaData
-                      </Button>
-                    )}
-                  </div>
-                  {errors[f.key] && <span className="mt-1 block text-sm text-danger">{errors[f.key]}</span>}
-                </label>
-              ))}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div>
+          <div className="mb-4">
+            <QuickInput
+              onParsed={applyQuick}
+              onUndo={() => {
+                if (undo) setValues(undo);
+                setOutcome(null);
+              }}
+              outcome={outcome}
+            />
           </div>
-        </fieldset>
-      ))}
+          {isNew && (
+            <div className="mb-4 inline-flex rounded-xl border border-line bg-card p-1">
+              {(['ooo', 'ip'] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setType(t)}
+                  className={`rounded-lg px-4 py-1.5 text-sm font-medium transition ${type === t ? 'bg-brand-600 text-white shadow-sm' : 'text-muted hover:text-ink'}`}
+                >
+                  {t === 'ooo' ? 'ООО' : 'ИП'}
+                </button>
+              ))}
+            </div>
+          )}
+          {GROUPS.filter((g) => g !== 'ip' || type === 'ip').map((g) => (
+            <Card key={g} className="mb-4 p-5">
+              <h2 className="mb-4 text-[15px] font-semibold">{GROUP_LABELS[g]}</h2>
+              <div className="grid grid-cols-1 gap-x-5 md:grid-cols-2">
+                {FIELDS.filter((f) => f.group === g && !(type === 'ip' && f.key === 'client_kpp')).map((f) => (
+                  // Реквизиты клеточками — на всю ширину: в половину колонки 13–20 клеток не помещаются.
+                  <div key={f.key} className={WIDE.has(f.key) || requisiteSpec(f.key, type) ? 'md:col-span-2' : ''}>
+                    <DocField
+                      fieldKey={f.key}
+                      label={f.label}
+                      required={f.key === 'client_inn' || f.key === 'client_short_name'}
+                      value={values[f.key] ?? ''}
+                      source={sources[f.key]}
+                      clientType={type}
+                      values={values}
+                      error={errors[f.key]}
+                      type={f.type}
+                      onChange={(v) => set(f.key, v)}
+                      onBlur={
+                        f.key === 'client_inn'
+                          ? () => void checkDuplicate(values.client_inn ?? '')
+                          : f.key === 'client_bik'
+                            ? () =>
+                                void api<Lookup>(`/lookup/bik/${values.client_bik}`)
+                                  .then((r) => r.available && r.found && fillEmpty(r.values, 'dadata'))
+                                  .catch(() => {})
+                            : undefined
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </Card>
+          ))}
+        </div>
 
-      <div className="mb-8 flex gap-3">
-        <Button type="submit" disabled={busy}>
-          {isNew ? 'Создать клиента' : 'Сохранить'}
-        </Button>
-        {!isNew && me?.user.role !== 'staff' && (
-          <Button type="button" variant="danger" onClick={onDelete}>
-            Удалить
-          </Button>
+        {!isNew && (
+          <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+            <Card className="overflow-hidden">
+              <div className="flex items-center border-b border-line px-5 py-3">
+                <h2 className="text-[15px] font-semibold">Документы</h2>
+                <span className="ml-2 text-sm text-faint">{documents.length || ''}</span>
+              </div>
+              {documents.length ? (
+                <div className="divide-y divide-line">
+                  {documents.map((d) => (
+                    <div key={d.id} className="px-5 py-3">
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-medium tabular-nums">№ {d.number}</span>
+                        <span className="text-xs text-muted">{new Date(d.docDate).toLocaleDateString('ru-RU')}</span>
+                      </div>
+                      <div className="truncate text-sm text-muted">{d.templateVersion.template.name}</div>
+                      <div className="mt-1 flex gap-3 text-sm">
+                        <button onClick={() => downloadFile(`/documents/${d.id}/file`)} className="text-muted hover:text-ink">
+                          Скачать
+                        </button>
+                        <Link to={`/?from=${d.id}`} className="text-brand-700 hover:underline">
+                          Перевыпустить
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="px-5 py-6 text-sm text-muted">Документов с этим клиентом пока нет</p>
+              )}
+            </Card>
+            {meta && (
+              <p className="px-1 text-xs text-faint">
+                Добавлен {new Date(meta.createdAt).toLocaleDateString('ru-RU')} · изменён {new Date(meta.updatedAt).toLocaleDateString('ru-RU')}
+              </p>
+            )}
+          </aside>
         )}
       </div>
 
-      {!isNew && (
-        <section>
-          <h2 className="mb-2 text-lg font-semibold">Документы клиента</h2>
-          {documents.length ? (
-            <ul className="list-inside list-disc text-muted">
-              {documents.map((d) => (
-                <li key={d.id}>
-                  № {d.number} от {new Date(d.docDate).toLocaleDateString('ru-RU')} — {d.templateVersion.template.name}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted">Документов пока нет</p>
-          )}
-        </section>
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-line bg-card/90 px-4 py-3 backdrop-blur-md md:left-16 md:px-8 xl:left-60">
+        <span className="text-sm text-muted">{dirty ? 'Есть несохранённые изменения' : isNew ? 'Заполните ИНН и наименование' : 'Все изменения сохранены'}</span>
+        <Button className="ml-auto" onClick={save} disabled={busy || !dirty}>
+          {busy ? 'Сохраняем…' : isNew ? 'Добавить клиента' : 'Сохранить'}
+        </Button>
+      </div>
+
+      {diff && (
+        <DadataDiff
+          diffs={diff.rows}
+          warning={diff.warning}
+          onClose={() => setDiff(null)}
+          onApply={(rows) => {
+            for (const r of rows) set(r.key, r.now, 'dadata');
+            setAccepted((a) => new Set([...a, ...rows.map((r) => r.key)]));
+            setDiff(null);
+            setMessage({ tone: 'info', text: `Принято из DaData: ${rows.length}. Не забудьте сохранить.` });
+          }}
+        />
       )}
-    </form>
+    </div>
   );
 }
