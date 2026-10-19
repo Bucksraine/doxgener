@@ -47,6 +47,14 @@ const BANKS: [RegExp, string][] = [
 const bankKey = (s: string) =>
   s.toLowerCase().replace(/ё/g, 'е').replace(/(^|\s)(пао|ао|ооо|акб|кб)(?=\s|$)/g, ' ').replace(/[\s«»"'()-]+/g, '');
 
+// Подписи в начале строки без цифр: что за ними — ФИО, банк, должность или основание полномочий.
+const LINE_LABELS: [RegExp, 'name' | 'bank' | 'position' | 'basis'][] = [
+  [/^(?:ф\.?\s*и\.?\s*о\.?|фио|подписант|руководитель|представитель)(?![А-Яа-яЁё])\s*[:—-]?\s*/i, 'name'],
+  [/^(?:наименование\s+банка|банк)(?![А-Яа-яЁё])\s*[:—-]?\s*/i, 'bank'],
+  [/^должность(?![А-Яа-яЁё])\s*[:—-]?\s*/i, 'position'],
+  [/^(?:действует\s+на\s+основании|на\s+основании|основание)(?![А-Яа-яЁё])\s*[:—-]?\s*/i, 'basis'],
+];
+
 // Фамилия по окончанию — чтобы строку из двух слов без отчества уверенно считать ФИО.
 const SURNAME = /(ов|ев|ёв|ин|ын|ский|цкий|ской|ова|ева|ина|ына|ская|цкая|енко|ко|ук|юк|ян|янц|дзе|швили|ых|их|ец|ман|сон)$/i;
 
@@ -215,7 +223,39 @@ export function parseFreeText(input: string): QuickParseResult {
       unparsed.push(line);
       continue;
     }
-    const titled = titleCase(line);
+    // Подпись в начале строки («фио Шарипов Хусейн», «банк: Т Банк») говорит, что за ней, — верим ей.
+    let label: (typeof LINE_LABELS)[number][1] | null = null;
+    let body = line;
+    for (const [re, kind] of LINE_LABELS) {
+      const m = re.exec(line);
+      if (m && m[0].length < line.length) {
+        label = kind;
+        body = line.slice(m[0].length).trim();
+        break;
+      }
+    }
+    if (label === 'basis' || /^(?:на основании\s+)?устав[а-яё]*$/i.test(line)) {
+      put('client_signer_basis', /^устав/i.test(body) ? 'Устава' : cap(body));
+      continue;
+    }
+    if (label === 'position') {
+      put('client_signer_position', cap(body.toLowerCase()));
+      continue;
+    }
+    if (label === 'bank') {
+      put('client_bank_name', BANKS.find(([re]) => re.test(bankKey(body)))?.[1] ?? titleCase(body));
+      continue;
+    }
+
+    // Строчные слова — с заглавной: «шарипов хусейн» → «Шарипов Хусейн».
+    const titled = titleCase(body)
+      .split(' ')
+      .map((w) => (/^[а-яё]/.test(w) ? cap(w) : w))
+      .join(' ');
+    if (label === 'name') {
+      put('client_signer_name', titled);
+      continue;
+    }
 
     const cityMatch = /^(?:г\.?|город)\s*([А-ЯЁа-яё][А-Яа-яЁё -]+)$/i.exec(titled);
     const city = CITY_BY_KEY.get(cityKey(cityMatch ? cityMatch[1]! : line)) ?? (cityMatch ? cap(cityMatch[1]!.trim()) : null);

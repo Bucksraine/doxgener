@@ -129,6 +129,17 @@ describe('parseFreeText — быстрый ввод «вставьте что у
     });
   });
 
+  it('строчными и с подписью в начале строки: «фио …», «банк: …», «должность …», «на основании устава»', () => {
+    const r = parseFreeText('москва\nфио Шарипов Хусейн\nт банк');
+    expect(r.values).toEqual({ doc_city: 'Москва', client_signer_name: 'Шарипов Хусейн', client_bank_name: 'АО «ТБанк»' });
+    expect(r.unparsed).toBeUndefined();
+    expect(parseFreeText('шарипов хусейн').values.client_signer_name).toBe('Шарипов Хусейн');
+    expect(parseFreeText('подписант: петрова анна сергеевна').values.client_signer_name).toBe('Петрова Анна Сергеевна');
+    expect(parseFreeText('банк: втб').values.client_bank_name).toBe('Банк ВТБ (ПАО)');
+    expect(parseFreeText('должность: коммерческий директор').values.client_signer_position).toBe('Коммерческий директор');
+    expect(parseFreeText('на основании устава').values.client_signer_basis).toBe('Устава');
+  });
+
   it('ИП капслоком без отчества', () => {
     const r = parseFreeText('ИП ШАРИПОВ ХУСЕЙН');
     expect(r.values).toMatchObject({ client_signer_name: 'Шарипов Хусейн', client_short_name: 'ИП Шарипов Х.' });
