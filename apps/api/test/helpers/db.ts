@@ -1,6 +1,7 @@
 import { prisma } from '../../src/db';
 
 const TABLES = [
+  'leads',
   'audit_log',
   'documents',
   'template_versions',

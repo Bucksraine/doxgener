@@ -269,3 +269,24 @@ model AuditLog {
   @@index([organizationId, createdAt])
   @@map("audit_log")
 }
+
+/// Заявки с маркетингового сайта. Не данные фирмы: organization_id нет, наружу через API не отдаются.
+model Lead {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  /// Телефон, Telegram или email — как написал человек
+  contact      String
+  company      String?
+  /// Сколько договоров в месяц: under10 | 10to50 | 50to200 | over200
+  volume       String?
+  /// Когда человек отметил согласие на обработку персональных данных
+  consentAt    DateTime @map("consent_at") @db.Timestamptz(3)
+  ip           String?
+  userAgent    String?  @map("user_agent")
+  /// Ушло ли уведомление в Telegram (если нет — заявка всё равно сохранена)
+  telegramSent Boolean  @default(false) @map("telegram_sent")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("leads")
+}

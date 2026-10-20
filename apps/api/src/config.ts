@@ -16,4 +16,18 @@ export const config = {
   inviteTtlMs: 7 * 24 * 60 * 60 * 1000,
   passwordResetTtlMs: 24 * 60 * 60 * 1000,
   loginLimit: { maxFailures: 5, windowMs: 15 * 60 * 1000 },
+  // Заявки с сайта: не больше 5 с одного IP за час — от спама и случайных повторов.
+  leadLimit: { max: 5, windowMs: 60 * 60 * 1000 },
+  // Адреса маркетингового сайта, которым можно слать заявки с другого домена (через запятую).
+  get siteOrigins() {
+    return (env.SITE_URL ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  },
+  // Уведомления о заявках в Telegram. Без токена заявки просто сохраняются в базу.
+  get telegramBotToken() {
+    return env.TELEGRAM_BOT_TOKEN ?? '';
+  },
+  get telegramChatId() {
+    return env.TELEGRAM_CHAT_ID ?? '';
+  },
+  telegramTimeoutMs: 5000,
 };

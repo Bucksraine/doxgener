@@ -4,6 +4,7 @@ import { loadSession, sameOriginOnly } from './middleware/session';
 import { authRouter } from './modules/auth/routes';
 import { clientsRouter } from './modules/clients/routes';
 import { documentsRouter } from './modules/documents/routes';
+import { leadsRouter } from './modules/leads/routes';
 import { lookupRouter } from './modules/lookup/routes';
 import { orgRouter } from './modules/org/routes';
 import { templatesRouter } from './modules/templates/routes';
@@ -19,6 +20,9 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
+
+  // Заявки с сайта — до проверки происхождения и сессии: публичная форма, со своим CORS и лимитом.
+  app.use('/api', leadsRouter);
 
   app.use('/api', sameOriginOnly, loadSession);
   app.use('/api', authRouter);

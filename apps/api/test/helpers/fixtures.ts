@@ -4,6 +4,7 @@ import { createApp } from '../../src/app';
 import { prisma } from '../../src/db';
 import { loginLimiter } from '../../src/lib/rate-limit';
 import { hashPassword } from '../../src/modules/auth/passwords';
+import { leadLimiter } from '../../src/modules/leads/routes';
 import { clearDadataCache } from '../../src/modules/lookup/dadata';
 import { resetDb } from './db';
 
@@ -16,6 +17,7 @@ const passwordHash = () => (cachedHash ??= hashPassword(PASSWORD));
 export async function freshDb() {
   await resetDb();
   loginLimiter.clear();
+  leadLimiter.clear();
   clearDadataCache();
 }
 
