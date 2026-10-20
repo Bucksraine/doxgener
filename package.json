@@ -9,6 +9,7 @@
     "dev": "pnpm --parallel --filter @doxgener/api --filter @doxgener/web dev",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "build": "pnpm -r build"
+    "build": "pnpm -r build",
+    "deploy:server": "bash deploy/upload.sh"
   }
 }

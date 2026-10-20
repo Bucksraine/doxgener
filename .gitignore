@@ -14,3 +14,7 @@ storage/
 apps/desktop/dist/
 apps/desktop/build/
 apps/desktop/config.json
+
+# Сервер: резервные копии базы и установщик программы
+backups/
+deploy/downloads/

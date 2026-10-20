@@ -1,4 +1,5 @@
 import express from 'express';
+import { config } from './config';
 import { errorHandler } from './lib/http';
 import { loadSession, sameOriginOnly } from './middleware/session';
 import { authRouter } from './modules/auth/routes';
@@ -14,7 +15,8 @@ import { usersRouter } from './modules/users/routes';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 'loopback');
+  // За Caddy в Docker прокси — во внутренней сети: доверяем ему, чтобы видеть настоящий IP и https.
+  app.set('trust proxy', config.trustProxy);
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {

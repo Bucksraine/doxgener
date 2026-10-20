@@ -1,0 +1,86 @@
+# Сервер: сайт + CRM + API + база + резервные копии. Запуск и обновление: deploy/upload.sh (см. docs/DEPLOY.md).
+# Настройки — в .env рядом с этим файлом (образец: deploy/env.example).
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в .env}
+      POSTGRES_DB: doxgener
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d doxgener"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      target: api
+      args:
+        DOMAIN: ${DOMAIN:?задайте DOMAIN в .env}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@db:5432/doxgener
+      APP_URL: https://app.${DOMAIN}
+      TRUST_PROXY: uniquelocal
+      STORAGE_DIR: /data/storage
+      DADATA_API_KEY: ${DADATA_API_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    volumes:
+      - storage:/data/storage
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        DOMAIN: ${DOMAIN}
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - ./deploy/downloads:/srv/downloads:ro
+
+  # Резервная копия базы раз в сутки в папку backups/ на сервере; хранятся 14 последних.
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          pg_dump -h db -U postgres -Fc doxgener > /backups/doxgener-$$(date +%F).dump && echo "backup ok $$(date)"
+          ls -1t /backups/doxgener-*.dump | tail -n +15 | xargs -r rm --
+          sleep 86400
+        done
+
+volumes:
+  pgdata:
+  storage:
+  caddy_data:
+  caddy_config:

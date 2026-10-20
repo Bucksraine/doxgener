@@ -3,6 +3,8 @@ const env = process.env;
 
 export const config = {
   isProd: env.NODE_ENV === 'production',
+  // Кому верить в X-Forwarded-For/Proto: локально — loopback, на сервере за Caddy — uniquelocal.
+  trustProxy: env.TRUST_PROXY ?? 'loopback',
   appUrl: env.APP_URL ?? 'http://localhost:5173',
   storageDir: env.STORAGE_DIR ?? './storage',
   // Читается при каждом запросе: ключ можно добавить в окружение без пересборки.

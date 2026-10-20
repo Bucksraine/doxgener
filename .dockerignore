@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/coverage
+**/storage
+.git
+.env
+.env.*
+apps/desktop
+backups
+deploy/downloads
+*.log

@@ -15,6 +15,10 @@ export default defineConfig({
       NODE_ENV: 'test',
       DATABASE_URL: testDbUrl,
       DADATA_API_KEY: '',
+      // Тесты никогда не пишут в настоящий Telegram-бот из .env
+      TELEGRAM_BOT_TOKEN: '',
+      TELEGRAM_CHAT_ID: '',
+      SITE_URL: '',
       STORAGE_DIR: path.join(tmpdir(), 'doxgener-test-storage'),
     },
     globalSetup: ['./test/global-setup.ts'],
