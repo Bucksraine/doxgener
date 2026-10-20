@@ -4,15 +4,50 @@
     {
       "name": "web",
       "runtimeExecutable": "pnpm.cmd",
-      "runtimeArgs": ["--filter", "@doxgener/web", "dev"],
+      "runtimeArgs": [
+        "--filter",
+        "@doxgener/web",
+        "dev"
+      ],
       "port": 5173,
       "url": "http://127.0.0.1:5173"
     },
     {
       "name": "api",
       "runtimeExecutable": "pnpm.cmd",
-      "runtimeArgs": ["--filter", "@doxgener/api", "dev"],
+      "runtimeArgs": [
+        "--filter",
+        "@doxgener/api",
+        "dev"
+      ],
       "port": 3000
+    },
+    {
+      "name": "site",
+      "runtimeExecutable": "pnpm.cmd",
+      "runtimeArgs": [
+        "--filter",
+        "@doxgener/site",
+        "dev"
+      ],
+      "port": 5174,
+      "url": "http://127.0.0.1:5174"
+    },
+    {
+      "name": "site-phone",
+      "runtimeExecutable": "pnpm.cmd",
+      "runtimeArgs": [
+        "--filter",
+        "@doxgener/site",
+        "exec",
+        "vite",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "5175"
+      ],
+      "port": 5175,
+      "url": "http://127.0.0.1:5175"
     }
   ]
 }

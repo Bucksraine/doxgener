@@ -81,6 +81,43 @@ importers:
         specifier: 26.15.3
         version: 26.15.3(electron-builder-squirrel-windows@26.15.3)
 
+  apps/site:
+    dependencies:
+      '@doxgener/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@fontsource-variable/inter':
+        specifier: 5.2.5
+        version: 5.2.5
+      react:
+        specifier: 19.1.0
+        version: 19.1.0
+      react-dom:
+        specifier: 19.1.0
+        version: 19.1.0(react@19.1.0)
+    devDependencies:
+      '@tailwindcss/vite':
+        specifier: 4.1.10
+        version: 4.1.10(vite@6.3.5(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.30.1)(tsx@4.20.3))
+      '@types/react':
+        specifier: 19.1.8
+        version: 19.1.8
+      '@types/react-dom':
+        specifier: 19.1.6
+        version: 19.1.6(@types/react@19.1.8)
+      '@vitejs/plugin-react':
+        specifier: 4.5.2
+        version: 4.5.2(vite@6.3.5(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.30.1)(tsx@4.20.3))
+      tailwindcss:
+        specifier: 4.1.10
+        version: 4.1.10
+      typescript:
+        specifier: 5.8.3
+        version: 5.8.3
+      vite:
+        specifier: 6.3.5
+        version: 6.3.5(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.30.1)(tsx@4.20.3)
+
   apps/web:
     dependencies:
       '@doxgener/core':

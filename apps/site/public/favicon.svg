@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Временная иконка: крестик и линия подписи из логотипа D1 -->
+  <rect width="64" height="64" rx="15" fill="#13233f"/>
+  <path d="M21 17l20 23M42 16L20 47c10 3 20 3 28 0" fill="none" stroke="#8fb0e6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,187 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+/* Тёмная тема — по атрибуту data-theme="dark" на <html> (переключатель в шапке). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Стиль «Гербовая бумага» (docs/BRAND.md). Все цвета — переменные: светлая и тёмная темы равноценны.
+   Оранжевого нет: внимание — чернильно-синий, ошибки — красный. */
+:root {
+  --canvas: #f4f6f9;
+  --card: #ffffff;
+  --ink: #13202e;
+  --muted: #5d6b7a;
+  --faint: #98a3ae;
+  --line: #e2e7ee;
+  --rule: rgb(43 76 126 / 0.055);
+  --ok: #2f7a4f;
+  --ok-bg: #edf7f1;
+  --danger: #c23b3b;
+  --danger-bg: #fdf1f1;
+  --brand-50: #eef2f8;
+  --brand-100: #dbe4f1;
+  --brand-200: #b9cae4;
+  --brand-300: #8fa9d1;
+  --brand-400: #5f82b7;
+  --brand-500: #3d639c;
+  --brand-600: #2b4c7e;
+  --brand-700: #223d66;
+  --brand-800: #1b3152;
+  --brand-900: #13233f;
+  --shadow: 19 35 63;
+  --guil-ink: #2b4c7e;
+  --guil-soft: #8fa9d1;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --canvas: #0d1520;
+  --card: #141f2e;
+  --ink: #e6ecf3;
+  --muted: #95a3b5;
+  --faint: #66768a;
+  --line: #233247;
+  --rule: rgb(143 176 230 / 0.045);
+  --ok: #6fcf97;
+  --ok-bg: #12291f;
+  --danger: #f07a7a;
+  --danger-bg: #2c1618;
+  /* В тёмной теме шкала смысловая: 600 — заливка кнопок, 700/800 — ссылки и текст на подложке. */
+  --brand-50: #16243a;
+  --brand-100: #1c2e4b;
+  --brand-200: #2b446d;
+  --brand-300: #3e5d92;
+  --brand-400: #5079b8;
+  --brand-500: #6390d6;
+  --brand-600: #4a78bd;
+  --brand-700: #a9c3ec;
+  --brand-800: #c6d6f1;
+  --brand-900: #e3ebf8;
+  --shadow: 0 0 0;
+  --guil-ink: #8fb0e6;
+  --guil-soft: #5079b8;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  @apply bg-canvas text-ink;
+  font-feature-settings: "cv11", "ss01";
+  transition: background-color 0.25s ease;
+}
+
+/* Линовка рабочей области — как в CRM: фон бланка */
+.dx-ruled {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
+}
+
+/* Крупные заголовки в духе Apple: плотный трекинг, ровные цифры не нужны */
+.dx-display {
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+/* Появление первого экрана: сначала текст, потом «снимок продукта» */
+@keyframes dx-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.dx-rise { animation: dx-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* Сцена в снимке продукта: вставка → поля заполняются → печать «Готово» */
+@keyframes dx-fill {
+  0% { opacity: 0.35; box-shadow: 0 0 0 0 transparent; }
+  30% { opacity: 1; box-shadow: 0 0 0 3px var(--brand-200); background-color: var(--brand-50); }
+  100% { opacity: 1; box-shadow: 0 0 0 0 transparent; }
+}
+.dx-fill { animation: dx-fill 1.1s ease-out both; }
+
+@keyframes dx-ink {
+  from { background-color: #d4e3fb; }
+  to { background-color: #eef3fb; }
+}
+.dx-val {
+  border-radius: 3px;
+  padding: 0 2px;
+  background: #eef3fb;
+  animation: dx-ink 1.4s ease-out both;
+}
+
+@keyframes stamp {
+  0% { opacity: 0; transform: scale(1.8) rotate(-4deg); }
+  60% { opacity: 1; transform: scale(0.94) rotate(-12deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-12deg); }
+}
+.dx-stamp { animation: stamp 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+/* Крестик «подпись здесь» рисуется от руки */
+@keyframes dx-draw { to { stroke-dashoffset: 0; } }
+.dx-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: dx-draw 0.5s ease-out both; }
+
+/* Слова главного заголовка */
+@keyframes dx-word {
+  from { opacity: 0; transform: translateY(0.35em); filter: blur(10px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+.dx-word { animation: dx-word 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* Живой гильош: линии прорисовываются, волны текут, розетки медленно вращаются */
+@keyframes dx-guil-draw { to { stroke-dashoffset: 0; } }
+@keyframes dx-guil-flow { to { transform: translateX(-440px); } }
+@keyframes dx-guil-spin { to { transform: rotate(360deg); } }
+.dx-guil-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: dx-guil-draw 2.8s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.dx-guil-flow { animation: dx-guil-flow 26s linear infinite; }
+.dx-guil-spin { transform-box: fill-box; transform-origin: center; animation: dx-guil-spin 140s linear infinite; }
+.dx-guil-spin.rev { animation-direction: reverse; animation-duration: 180s; }
+
+/* Окно заявки: фон проявляется, карточка выезжает (на телефоне — снизу, как шторка) */
+@keyframes dx-fade { from { opacity: 0; } }
+@keyframes dx-sheet { from { opacity: 0; transform: translateY(40px) scale(0.98); } }
+.dx-fade { animation: dx-fade 0.3s ease-out both; }
+.dx-sheet { animation: dx-sheet 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* Появление блоков при прокрутке (motion.tsx) */
+.dx-reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 1s cubic-bezier(0.2, 0.7, 0.2, 1), transform 1s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.dx-reveal.is-in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dx-reveal { opacity: 1; transform: none; transition: none; }
+  .dx-guil-flow, .dx-guil-spin { animation: none; }
+  html { scroll-behavior: auto; }
+  .dx-rise, .dx-fill, .dx-val, .dx-stamp, .dx-draw, .dx-word, .dx-guil-draw, .dx-fade, .dx-sheet { animation-duration: 0.01ms !important; animation-delay: 0ms !important; }
+}
