@@ -283,7 +283,8 @@ model Lead {
   consentAt    DateTime @map("consent_at") @db.Timestamptz(3)
   ip           String?
   userAgent    String?  @map("user_agent")
-  /// Ушло ли уведомление в Telegram (если нет — заявка всё равно сохранена)
+  /// Ушли ли уведомления (если нет — заявка всё равно сохранена)
+  emailSent    Boolean  @default(false) @map("email_sent")
   telegramSent Boolean  @default(false) @map("telegram_sent")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 

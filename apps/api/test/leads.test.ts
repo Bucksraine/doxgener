@@ -3,6 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../src/db';
 import { app, freshDb, loginAs, twoFirms } from './helpers/fixtures';
 
+// Почта — подмена nodemailer: письма никуда не уходят, запоминаем, что отправили бы.
+const { sendMail, createTransport } = vi.hoisted(() => {
+  const sendMail = vi.fn();
+  return { sendMail, createTransport: vi.fn(() => ({ sendMail })) };
+});
+vi.mock('nodemailer', () => ({ default: { createTransport } }));
+
 const LEAD = { name: 'Анна', contact: '+7 900 123-45-67', company: 'ООО «Баланс»', volume: '10to50', consent: true };
 
 const post = (body: object, origin?: string) => {
@@ -17,6 +24,8 @@ describe('заявки с сайта', () => {
   beforeEach(async () => {
     await freshDb();
     fetchMock.mockReset();
+    sendMail.mockReset();
+    createTransport.mockClear();
     vi.stubGlobal('fetch', fetchMock);
   });
 
@@ -25,6 +34,9 @@ describe('заявки с сайта', () => {
     process.env.TELEGRAM_BOT_TOKEN = '';
     process.env.TELEGRAM_CHAT_ID = '';
     process.env.SITE_URL = '';
+    process.env.SMTP_USER = '';
+    process.env.SMTP_PASS = '';
+    process.env.LEAD_EMAIL_TO = '';
   });
 
   it('сохраняет заявку без сессии; без токена Telegram не вызывается', async () => {
@@ -37,6 +49,7 @@ describe('заявки с сайта', () => {
     expect(leads[0]).toMatchObject({ name: 'Анна', contact: '+7 900 123-45-67', volume: '10to50', telegramSent: false });
     expect(leads[0]!.consentAt).toBeInstanceOf(Date);
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(sendMail).not.toHaveBeenCalled();
   });
 
   it('отправляет уведомление в Telegram и отмечает это', async () => {
@@ -63,6 +76,35 @@ describe('заявки с сайта', () => {
 
     expect((await post(LEAD)).status).toBe(201);
     expect(await prisma.lead.findFirstOrThrow()).toMatchObject({ name: 'Анна', telegramSent: false });
+  });
+
+  it('отправляет заявку на почту через SMTP ящика и отмечает это', async () => {
+    process.env.SMTP_USER = 'hello@doxgener.test';
+    process.env.SMTP_PASS = 'app-password';
+    sendMail.mockResolvedValue({ messageId: '1' });
+
+    expect((await post(LEAD)).status).toBe(201);
+
+    expect(createTransport).toHaveBeenCalledWith(
+      expect.objectContaining({ host: 'smtp.mail.ru', port: 465, secure: true, auth: { user: 'hello@doxgener.test', pass: 'app-password' } }),
+    );
+    const mail = sendMail.mock.calls[0]![0];
+    expect(mail.to).toBe('hello@doxgener.test');
+    expect(mail.subject).toBe('Заявка с сайта: Анна');
+    expect(mail.text).toContain('+7 900 123-45-67');
+    expect(await prisma.lead.findFirstOrThrow()).toMatchObject({ emailSent: true, telegramSent: false });
+  });
+
+  it('почта недоступна — заявка всё равно сохранена, человеку 201', async () => {
+    process.env.SMTP_USER = 'hello@doxgener.test';
+    process.env.SMTP_PASS = 'app-password';
+    process.env.LEAD_EMAIL_TO = 'owner@doxgener.test';
+    sendMail.mockRejectedValue(new Error('smtp down'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect((await post(LEAD)).status).toBe(201);
+    expect(sendMail.mock.calls[0]![0].to).toBe('owner@doxgener.test');
+    expect(await prisma.lead.findFirstOrThrow()).toMatchObject({ emailSent: false });
   });
 
   it('без согласия на обработку данных — 400, ничего не сохраняется', async () => {

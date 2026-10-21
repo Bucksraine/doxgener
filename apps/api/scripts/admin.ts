@@ -1,6 +1,7 @@
 // Управление на сервере, пока нет админки в интерфейсе. Запуск в контейнере API:
 //   docker compose -f docker-compose.prod.yml exec api npx tsx scripts/admin.ts create-admin --email you@mail.ru
 //   docker compose -f docker-compose.prod.yml exec api npx tsx scripts/admin.ts create-firm --org "ООО «Баланс»" --owner anna@balans.ru --plan start
+//   docker compose -f docker-compose.prod.yml exec api npx tsx scripts/admin.ts leads   — последние 20 заявок с сайта
 // create-admin печатает пароль суперадмина один раз. create-firm печатает ссылку-приглашение владельцу фирмы:
 // по ней он сам задаёт пароль (ссылка живёт 7 дней).
 import { randomBytes } from 'node:crypto';
@@ -54,11 +55,20 @@ async function createFirm() {
   console.log(`Фирма «${name}» создана (тариф ${plan}).\nОтправьте владельцу ссылку — по ней он задаст пароль:\n${url}`);
 }
 
-const commands: Record<string, () => Promise<void>> = { 'create-admin': createAdmin, 'create-firm': createFirm };
+async function leads() {
+  const rows = await prisma.lead.findMany({ orderBy: { createdAt: 'desc' }, take: 20 });
+  if (!rows.length) return console.log('Заявок пока нет');
+  for (const l of rows) {
+    const sent = [l.emailSent && 'почта', l.telegramSent && 'telegram'].filter(Boolean).join(', ') || 'уведомление не ушло';
+    console.log(`${l.createdAt.toLocaleString('ru-RU')} · ${l.name} · ${l.contact}${l.company ? ` · ${l.company}` : ''}${l.volume ? ` · ${l.volume}` : ''} · ${sent}`);
+  }
+}
+
+const commands: Record<string, () => Promise<void>> = { 'create-admin': createAdmin, 'create-firm': createFirm, leads };
 const command = commands[process.argv[2] ?? ''];
 
 try {
-  if (!command) throw new Error('Команды: create-admin, create-firm (см. начало файла)');
+  if (!command) throw new Error('Команды: create-admin, create-firm, leads (см. начало файла)');
   await command();
 } catch (err) {
   console.error((err as Error).message);

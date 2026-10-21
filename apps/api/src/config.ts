@@ -32,4 +32,22 @@ export const config = {
     return env.TELEGRAM_CHAT_ID ?? '';
   },
   telegramTimeoutMs: 5000,
+  // Уведомления о заявках на почту (SMTP). Пароль — «пароль для внешних приложений» ящика, не основной.
+  get smtpHost() {
+    return env.SMTP_HOST ?? 'smtp.mail.ru';
+  },
+  get smtpPort() {
+    return Number(env.SMTP_PORT ?? 465);
+  },
+  get smtpUser() {
+    return env.SMTP_USER ?? '';
+  },
+  get smtpPass() {
+    return env.SMTP_PASS ?? '';
+  },
+  // Куда слать заявки; по умолчанию — в тот же ящик, с которого отправляем.
+  get leadEmailTo() {
+    return env.LEAD_EMAIL_TO || env.SMTP_USER || '';
+  },
+  smtpTimeoutMs: 10000,
 };

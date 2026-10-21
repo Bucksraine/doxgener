@@ -3,10 +3,12 @@ import { config } from '../../config';
 import { prisma } from '../../db';
 import { badRequest, HttpError, optionalString, requireString } from '../../lib/http';
 import { FailureLimiter } from '../../lib/rate-limit';
+import { notifyEmail } from './email';
 import { leadMessage, notifyTelegram, VOLUME_LABELS } from './telegram';
 
 // Заявки с маркетингового сайта. Публичный эндпоинт без сессии: данных фирм он не касается,
-// только записывает заявку. Читать заявки через API нельзя — их видно в базе и в Telegram.
+// только записывает заявку. Читать заявки через API нельзя — их видно в базе, на почте и в Telegram
+// (на сервере: npx tsx scripts/admin.ts leads).
 export const leadsRouter = Router();
 
 // Каждая заявка — «попытка»: больше leadLimit.max с одного IP за окно — 429.
@@ -73,8 +75,11 @@ leadsRouter.post('/leads', async (req, res) => {
     },
   });
 
-  if (await notifyTelegram(leadMessage(lead))) {
-    await prisma.lead.update({ where: { id: lead.id }, data: { telegramSent: true } });
+  // Почта и Telegram — параллельно; что дошло, отмечаем. Заявка в базе в любом случае.
+  const text = leadMessage(lead);
+  const [emailSent, telegramSent] = await Promise.all([notifyEmail(`Заявка с сайта: ${lead.name}`, text), notifyTelegram(text)]);
+  if (emailSent || telegramSent) {
+    await prisma.lead.update({ where: { id: lead.id }, data: { emailSent, telegramSent } });
   }
 
   res.status(201).json({ ok: true, number: lead.id.slice(0, 4).toUpperCase() });
