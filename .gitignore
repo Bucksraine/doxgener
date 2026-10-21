@@ -18,3 +18,5 @@ apps/desktop/config.json
 # Сервер: резервные копии базы и установщик программы
 backups/
 deploy/downloads/
+deploy.log
+deploy.status

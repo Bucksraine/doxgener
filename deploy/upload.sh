@@ -23,8 +23,12 @@ git archive --format=tar.gz HEAD | ssh "$host" '
   tar -xzf -
   if [ ! -f .env ]; then echo "Нет ~/doxgener/.env — создайте его по deploy/env.example (docs/DEPLOY.md, шаг 4)"; exit 1; fi
   mkdir -p deploy/downloads backups
-  docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
-  docker image prune -f >/dev/null
-  docker compose -f docker-compose.prod.yml ps
+  # Сборка идёт на сервере сама по себе: обрыв связи с компьютером её не прервёт.
+  rm -f deploy.status
+  nohup sh -c "docker compose -f docker-compose.prod.yml up -d --build --remove-orphans && docker image prune -f >/dev/null; echo \$? > deploy.status" > deploy.log 2>&1 &
 '
-echo "✓ Готово"
+
+echo "→ Сборка на сервере (5–15 минут). Журнал: ssh $host tail -f doxgener/deploy.log"
+until status=$(ssh -o ConnectTimeout=20 "$host" 'cat ~/doxgener/deploy.status 2>/dev/null'); [ -n "$status" ]; do sleep 15; done
+ssh "$host" 'cd ~/doxgener && tail -5 deploy.log && docker compose -f docker-compose.prod.yml ps --format "{{.Service}}: {{.Status}}"'
+[ "$status" = "0" ] && echo "✓ Готово" || { echo "✗ Сборка упала — см. ~/doxgener/deploy.log на сервере" >&2; exit 1; }
